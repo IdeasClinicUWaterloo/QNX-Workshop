@@ -4,6 +4,19 @@
 A pulse oximeter measures your blood oxygen saturation (SPO2) and heart rate (BPM). It does this using a photodetector after emitting two wavelengths of light from two LEDs: one red and one infrared (IR) alongside a photodetector to measure the amount of light reflected back by your tissue. 
 
 Traditional pulse oximeters like the Nellcor N-560 uses a finger probe that contains these LEDs and a photodetector. For this workshop, we will be using the the MAX30102, a sensor that combines pulse oximetry (measuring the oxygen level of blood) and heart rate monitoring in one sensor.
+
+## RTOS (Real-Time Operating System)
+
+An RTOS (Real-Time Operating System) is an operating system designed for applications that require strict timing. Unlike conventional operating systems such as Windows and standard Linux, an RTOS prioritizes being predictable and meeting deadlines.
+
+RTOS is an umbrella term that covers a wide range of real-time operating systems, from lightweight systems for microcontrollers like Arduinos to systems for more powerful computing platforms, such as the Raspberry Pi (a single-board computer), which will be used in this workshop.
+
+## QNX
+
+QNX is a general-purpose RTOS owned by BlackBerry. It is widely used in industries where reliability and predictable timing are critical, particularly in medical devices, industrial automation, and other safety-critical systems.
+
+One advantage of QNX in the medical device industry is that specialized versions of QNX are pre-certified to functional safety standards, helping simplify the development and certification of safety-critical systems.
+
 ## QNX Architecture
 One of the most important concepts to understand about QNX is its microkernel architecture. A kernel is the core part of an operating system. In many operating systems, services such as networking, graphics, and file systems are all built directly into the kernel. This is called a monolithic kernel.
 
