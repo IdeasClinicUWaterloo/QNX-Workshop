@@ -12,7 +12,26 @@ void init_iir(IIR_4th_t *iir) {
     iir->yn_2 = 0;
 }
 
-void init_bpf(IIR_4th_t iir[2]) {
+double update_iir(IIR_4th_t *iir, double x) {
+    double y = iir->b0*x
+             + iir->b1*iir->xn_1
+             + iir->b2*iir->xn_2
+             - iir->a1*iir->yn_1
+             - iir->a2*iir->yn_2;
+
+    // Update history
+    iir->xn_2 = iir->xn_1;
+    iir->xn_1 = x;
+    iir->xn = x;
+
+    iir->yn_2 = iir->yn_1;
+    iir->yn_1 = y;
+    iir->yn = y;
+
+    return y;
+}
+
+void init_iir4(IIR_4th_t iir[2]) {
     // Section 1
     iir[0].b0 = 0.002985392180862;
     iir[0].b1 = 0;
@@ -33,26 +52,12 @@ void init_bpf(IIR_4th_t iir[2]) {
     init_iir(&iir[1]);
 }
 
-double update_iir(IIR_4th_t *iir, double x) {
-    double y = iir->b0*x
-             + iir->b1*iir->xn_1
-             + iir->b2*iir->xn_2
-             - iir->a1*iir->yn_1
-             - iir->a2*iir->yn_2;
-
-    // Update history
-    iir->xn_2 = iir->xn_1;
-    iir->xn_1 = x;
-    iir->xn = x;
-
-    iir->yn_2 = iir->yn_1;
-    iir->yn_1 = y;
-    iir->yn = y;
-
-    return y;
+void reset_iir4(IIR_4th_t iir[2]) {
+    init_iir(&iir[0]);
+    init_iir(&iir[1]);
 }
 
-int32_t update_bpf(IIR_4th_t iir[2], int32_t input) {
+int32_t update_iir4(IIR_4th_t iir[2], int32_t input) {
     double y1 = update_iir(&iir[0], (double)input);
     double y2 = update_iir(&iir[1], y1);
 

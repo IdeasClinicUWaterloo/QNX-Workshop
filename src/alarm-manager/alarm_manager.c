@@ -1,164 +1,143 @@
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <signal.h>
-#include <spawn.h>
-#include <sys/wait.h>
-#include <errno.h>
+#include <time.h>
+#include <rpi_i2c.h>
 #include "alarm_manager.h"
-#include <string.h>
+#include "ipc.h"
+#include "max30102.h"
 
-#define SENSOR_TIMEOUT_NS 1500000000ULL
-#define CHECK_INTERVAL_NS 100000000ULL
+// Alarm limits
+#define BPM_HI_LIMIT 170
+#define BPM_LO_LIMIT 40
+#define SPO2_LO_LIMIT 85
 
-#define BINARY_PATH "/home/qnxuser/pulse-oximeter"
-#define BUFFER_SIZE 512
-#define ALARM_COUNT 4
-#define HR_LOW_THRESHOLD 40
-#define HR_HIGH_THRESHOLD 170
-#define SPO2_LOW_THRESHOLD 85
-#define TIMEOUT 1.5
+#define PULSE_LOSS_MAX_INVALID_COUNT 2
+#define TIMEOUT_US 5000000
 
-typedef enum {
-    ALARM_SPO2_LOW= 0,      
-    ALARM_HR_LOW,      
-    ALARM_HR_HIGH,
-    ALARM_SENSOR_DISCONNECT
-} Alarm_Id_t;
-
-typedef enum {
-    PRIORITY_LOW = 0,         // Informational / Technical
-    PRIORITY_MEDIUM,      // Requires prompt response
-    PRIORITY_HIGH         // Immediate danger to patient
-} Alarm_Priority_t;
-
-typedef enum {
-    STATE_INACTIVE = 0,
-    STATE_ACTIVE,        
-    STATE_SILENCED 
-} Alarm_State_t;
-
-typedef struct{
-    Alarm_Id_t id; 
-    Alarm_Priority_t priority;
-    Alarm_State_t state;
-    char message[BUFFER_SIZE];
-} Alarm_t;
-
-Alarm_t alarms[ALARM_COUNT] = {
+static Alarm_t alarms[ALARM_COUNT] = {
+    [ALARM_LOSS_PULSE] = {
+        .id = ALARM_LOSS_PULSE, 
+        .priority = PRIORITY_HIGH, 
+        .state = STATE_INACTIVE, 
+        .message = "Loss of Pulse"
+    },
     [ALARM_SPO2_LOW] = {
         .id = ALARM_SPO2_LOW, 
-        .priority = PRIORITY_HIGH, 
-        .state = STATE_INACTIVE, 
-        .message = "[Alarm] Low SpO2 detected"
-    },
-    [ALARM_HR_LOW] = {
-        .id = ALARM_HR_LOW, 
         .priority = PRIORITY_MEDIUM, 
         .state = STATE_INACTIVE, 
-        .message = "[Alarm] Low heart rate detected"
+        .message = "SpO2 Low"
     },
-    [ALARM_HR_HIGH] = {
-        .id = ALARM_HR_HIGH, 
-        .priority = PRIORITY_HIGH, 
+    [ALARM_BPM_LOW] = {
+        .id = ALARM_BPM_LOW, 
+        .priority = PRIORITY_MEDIUM, 
         .state = STATE_INACTIVE, 
-        .message = "[Alarm] High heart rate detected"
+        .message = "BPM Low"
     },
-    [ALARM_SENSOR_DISCONNECT] = {
-        .id = ALARM_SENSOR_DISCONNECT, 
+    [ALARM_BPM_HIGH] = {
+        .id = ALARM_BPM_HIGH, 
+        .priority = PRIORITY_MEDIUM, 
+        .state = STATE_INACTIVE, 
+        .message = "BPM High"
+    },
+    [ALARM_SENSOR_OFF] = {
+        .id = ALARM_SENSOR_OFF, 
         .priority = PRIORITY_LOW, 
         .state = STATE_INACTIVE, 
-        .message = "[Alarm] Sensor disconnected"
+        .message = "Sensor disconnected"
+    },
+    [ALARM_MEASUREMENT_TIMEOUT] = {
+        .id = ALARM_MEASUREMENT_TIMEOUT, 
+        .priority = PRIORITY_LOW, 
+        .state = STATE_INACTIVE, 
+        .message = "No recent measurements"
     }
 };
 
-bool update_alarm_states(int32_t SPO2, int32_t heartRate, double elasped) {
-    for(int i = 0; i < ALARM_COUNT; i++){
-        switch(alarms[i].id){
-            case ALARM_SPO2_LOW:
-                alarms[i].state = (SPO2 < SPO2_LOW_THRESHOLD)? STATE_ACTIVE : STATE_INACTIVE;
-                break;
-            case ALARM_HR_HIGH:
-                alarms[i].state = (heartRate > HR_HIGH_THRESHOLD)? STATE_ACTIVE : STATE_INACTIVE;
+static bool set_alarm_state(Alarm_Id_t id, bool condition) {
+    if (id >= ALARM_COUNT) return false;
 
-                break;
-            case ALARM_HR_LOW:
-                alarms[i].state = (heartRate  < HR_LOW_THRESHOLD)? STATE_ACTIVE : STATE_INACTIVE;
-
-                break;
-            case ALARM_SENSOR_DISCONNECT:
-                alarms[i].state = (elasped > TIMEOUT)? STATE_ACTIVE : STATE_INACTIVE;
-                //pid_t pulse_oximeter_pid;
-                //pid_t new_pid = restart_pulse_oximeter(pulse_oximeter_pid);
-                //printf("[ERROR] Restarting pulse oximeter...\n");
-                
-                break;
-            default:
-                alarms[i].state = STATE_INACTIVE;
-                break;
-
-        }
+    Alarm_State_t new_state = condition ? STATE_ACTIVE : STATE_INACTIVE;
+    if (alarms[id].state != new_state) {
+        alarms[id].state = new_state;
+        return true;
     }
-    return 1; 
+
+    return false;
 }
 
-extern char **environ;
+static bool is_pulse_missing(const Alarm_Parameters_t *params) {
+    static uint8_t invalid_count = 0;
 
-void display_alarms(){
-    int8_t non_active_alarms = 0;
-    for(int i = 0; i < ALARM_COUNT; i++){
-        if(alarms[i].state == STATE_ACTIVE){
-            printf("%s; ", alarms[i].message);
-        } else if (alarms[i].state == STATE_INACTIVE){
-            non_active_alarms += 1;
-        }
+    // Reset counter if no finger is detected
+    if (params == NULL || params->ir <= IR_THRESHOLD) {
+        invalid_count = 0;
+        return false;
     }
 
-    if(non_active_alarms == ALARM_COUNT) printf("[Alarm] System OK");
+    // Invalid readings
+    if (params->heartRate == INVALID_READING && params->spo2 == INVALID_READING) {
+        if (invalid_count <= PULSE_LOSS_MAX_INVALID_COUNT) {
+            invalid_count++;
+        }
+    } else {
+        invalid_count = 0;
+    }
+
+    return (invalid_count > PULSE_LOSS_MAX_INVALID_COUNT);
 }
 
-pid_t restart_pulse_oximeter(pid_t current_pid) {
-
-    if (current_pid <= 0) {
-        fprintf(stderr, "Invalid pulse oximeter PID\n");
-        return -1;
-    }
-
-    // Terminate existing process
-    if (kill(current_pid, SIGKILL) == -1 && errno != ESRCH) {
-        perror("kill");
-        return -1;
-    }
-
-    // Wait for old process to terminate (must be our child)
-    while (waitpid(current_pid, NULL, 0) == -1) {
-        if (errno == EINTR) continue;
-
-        perror("waitpid");
-        return -1;
-    }
-
-    // Restart process
-    pid_t new_pid;
-    char *argv[] = {"pulse-oximeter", NULL};
-
-    int ret = posix_spawn(
-        &new_pid,
-        "/home/qnxuser/pulse-oximeter",
-        NULL,
-        NULL,
-        argv,
-        environ
+bool is_sensor_connected() {
+    uint8_t part_id = 0;
+    int resp = smbus_read_byte_data(
+        BUS,
+        MAX30102_IIC_ADDRESS, MAX30102_PARTID,
+        &part_id
     );
 
-    if (ret != 0) {
-        fprintf(stderr, "posix_spawn: %s\n", strerror(ret));
-        return -1;
+    if (resp != I2C_SUCCESS) return false;
+
+    return part_id == MAX30102_EXPECTED_PARTID;
+}
+
+static bool is_timed_out(struct timespec last_time) {
+    struct timespec current_time;
+    clock_gettime(CLOCK_MONOTONIC, &current_time);
+
+    int64_t elapsed_us =
+        ((int64_t)current_time.tv_sec - last_time.tv_sec) * 1000000LL +
+        ((int64_t)current_time.tv_nsec - last_time.tv_nsec) / 1000LL;
+
+    return elapsed_us >= TIMEOUT_US;
+}
+
+bool update_alarm_states(Alarm_Parameters_t *params) {
+    bool is_updated = false; 
+
+    // Loss of pulse
+    is_updated |= set_alarm_state(ALARM_LOSS_PULSE, is_pulse_missing(params));
+
+    // SPO2 and Heartrate 
+    if(params->spo2 != INVALID_READING){
+        is_updated |= set_alarm_state(ALARM_SPO2_LOW, params->spo2 < SPO2_LO_LIMIT);
     }
 
-    printf("[SYSTEM] Restarted pulse oximeter: PID=%d\n", new_pid);
+    // SPO2 and Heartrate 
+    if(params->heartRate != INVALID_READING){
+        is_updated |= set_alarm_state(ALARM_BPM_LOW, params->heartRate < BPM_LO_LIMIT);
+        is_updated |= set_alarm_state(ALARM_BPM_HIGH, params->heartRate > BPM_HI_LIMIT);
+    }
+    
+    // Sensor disconnected
+    is_updated |= set_alarm_state(ALARM_SENSOR_OFF, !is_sensor_connected());
 
-    return new_pid;
+    // Sensor has not given measurement recently
+    bool measurement_timeout = is_timed_out(params->last_bpm_us) ||  is_timed_out(params->last_spo2_us);
+    is_updated |= set_alarm_state(ALARM_MEASUREMENT_TIMEOUT, measurement_timeout);
+
+    return is_updated; 
+}
+
+void get_alarms(AlarmMessage_t *msg) {
+    msg->code = EVENT_ALARM;
+    memcpy(msg->alarms, alarms, sizeof(msg->alarms));
 }

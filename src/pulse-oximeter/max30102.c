@@ -11,22 +11,19 @@
  * @platform    QNX (Raspberry Pi)
  * @original    Arduino Architecture
  *******************************************************************************/
-
-#include <max30102.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <sys/neutrino.h>
 #include <rpi_i2c.h>
 #include <rpi_gpio.h>
-#include <max30102_dsp.h>
+#include "max30102.h"
 
 #define min(x,y) ((x) < (y) ? (x) : (y))
-#define FreqS 200    //sampling frequency
 #define BUFFER_SIZE (FreqS * 4) 
 #define MA4_SIZE 4 // DONOT CHANGE
 #define MAX30102_GPIO_INT_PIN GPIO17
 #define MIN_CONSECT_SAMPLES 3
-#define IR_THRESHOLD 40000
+
 typedef struct {
     uint32_t red[MAX30102_SENSE_BUF_SIZE];
     uint32_t IR[MAX30102_SENSE_BUF_SIZE];
@@ -35,8 +32,8 @@ typedef struct {
 } sSenseBuf_t;
 
 // Define possible event types for the system
-enum sample_event_t{
-    EVENT_HEARTRATE_SPO2, // Event triggered by button press
+enum sample_event_t {
+    EVENT_HEARTRATE_SPO2,
 }; 
 
 //uch_spo2_table is approximated as  -45.060*ratioAverage* ratioAverage + 30.354 *ratioAverage + 94.845 ;
@@ -60,8 +57,22 @@ uint8_t _activeLEDs;
 static int chid;  // Channel ID
 static int coid;  // Connection ID
 
-static IIR_4th_t bpf[2] = {0};
-static IIR_4th_t bpf_ui[2] = {0};
+static IIR_4th_t *iir_filter = NULL;
+static IIR_4th_t iir_filter_ui[2];
+
+static MAX30102_SampleCallback_t sample_callback = NULL;
+
+void MAX30102_setSampleCallback(MAX30102_SampleCallback_t callback) {
+    sample_callback = callback;
+}
+
+void MAX30102_setFilter(IIR_4th_t *filter) {
+    iir_filter = filter;
+    if (filter != NULL) {
+        memcpy(iir_filter_ui, filter, sizeof(iir_filter_ui));
+        reset_iir4(iir_filter_ui);
+    }
+}
 
 bool writeReg(uint8_t reg, const uint8_t *pBuf, uint8_t size){
     if (pBuf == NULL || size == 0) {
@@ -167,8 +178,6 @@ bool MAX30102_enablePPGInterrupt(void){
 }
 
 bool MAX30102_begin(void){
-    init_bpf(bpf);
-    init_bpf(bpf_ui);
 
     if (!MAX30102_softReset()) {
         perror("Error: failed to reset sensor.\n");
@@ -435,9 +444,10 @@ void maxim_heart_rate_and_oxygen_saturation(uint32_t *pun_ir_buffer, int32_t n_i
     // MAX30102 DSP (Bandpass filter 0.8-6 Hz)
     /**************--*************************/
     int32_t ir_ac = pun_ir_buffer[k] - un_ir_mean;
-    int32_t filtered = update_bpf(&bpf, ir_ac);
+    int32_t filtered = ir_ac;
+    if(iir_filter != NULL) filtered = update_iir4(iir_filter, ir_ac);
     an_x[k] = -filtered;
-    /********************--*******************/
+    /*****************************************/
   }
     
   // 4 pt Moving Average
@@ -455,7 +465,7 @@ void maxim_heart_rate_and_oxygen_saturation(uint32_t *pun_ir_buffer, int32_t n_i
 
   for ( k=0 ; k<15;k++) an_ir_valley_locs[k]=0;
   // since we flipped signal, we use peak detector as valley detector
-  maxim_find_peaks( an_ir_valley_locs, &n_npks, an_x, BUFFER_SIZE, n_th1, 4, 15 );//peak_height, peak_distance, max_num_peaks 
+  maxim_find_peaks( an_ir_valley_locs, &n_npks, an_x, BUFFER_SIZE, n_th1, 40, 15 );//peak_height, peak_distance, max_num_peaks 
   n_peak_interval_sum =0;
   if (n_npks>=2){
     for (k=1; k<n_npks; k++) n_peak_interval_sum += (an_ir_valley_locs[k] -an_ir_valley_locs[k -1] ) ;
@@ -658,10 +668,8 @@ void MAX30102_heartrateAndOxygenSaturation(
     *SPO2Valid = 0;
     *heartRate = -999;
     *heartRateValid = 0;
-    static int32_t bpm_history = 0; 
-    static int32_t spo2_history = 0;
 
-    int32_t irBuffer[BUFFER_SIZE];
+    uint32_t irBuffer[BUFFER_SIZE];
     uint32_t redBuffer[BUFFER_SIZE];
 
     int sample_count = 0;
@@ -684,13 +692,15 @@ void MAX30102_heartrateAndOxygenSaturation(
                 invalid_samples_count++;
 
                 // Confirm finger removal after consecutive invalid samples
-                if (invalid_samples_count == MIN_CONSECT_SAMPLES) {
+                /*if (invalid_samples_count == MIN_CONSECT_SAMPLES) {
                     printf("No finger detected. Waiting...\n");
-                }
+                }*/
 
                 sample_count = 0;
-                init_bpf(&bpf);
-                init_bpf(&bpf_ui);
+                if(iir_filter != NULL){
+                    reset_iir4(iir_filter);
+                    reset_iir4(iir_filter_ui);
+                }
 
                 continue;
             }
@@ -702,8 +712,13 @@ void MAX30102_heartrateAndOxygenSaturation(
             irBuffer[sample_count] = ir;
             redBuffer[sample_count] = red;
 
-            ir = update_bpf(&bpf_ui, ir);
-            printf("ir=%d, red=%d, spo2=%d, bpm=%d\n", ir, red, bpm_history, spo2_history);
+            if (sample_callback != NULL) {
+                if(iir_filter != NULL){
+                    ir = update_iir4(iir_filter_ui, ir);
+                }
+
+                sample_callback(ir, red);
+            }
 
             sample_count++;
         }
@@ -724,12 +739,8 @@ void MAX30102_heartrateAndOxygenSaturation(
         BUFFER_SIZE,
         redBuffer,
         SPO2,
-        &SPO2Valid,
+        SPO2Valid,
         heartRate,
         heartRateValid
     );
-
-    bpm_history = *heartRate;
-    spo2_history = *SPO2;
-
 }

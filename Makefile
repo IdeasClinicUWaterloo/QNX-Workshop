@@ -22,6 +22,7 @@ INCLUDES += -Isrc/common/rpi_gpio/public
 INCLUDES += -Isrc/common/rpi_i2c/public
 INCLUDES += -Isrc/alarm-manager
 INCLUDES += -Isrc/pulse-oximeter
+INCLUDES += -Isrc/common/ipc
 
 #Compiler flags for build profiles
 CCFLAGS_release += -O2
@@ -42,8 +43,8 @@ DEPS = -Wp,-MMD,$(@:%.o=%.d),-MT,$@
 
 COMMON_SRCS := src/common/rpi_gpio/rpi_gpio.c
 COMMON_SRCS += src/common/rpi_i2c/rpi_i2c.c
-ALARM_SRCS    = $(wildcard src/alarm-manager/*.c)
-OXIMETER_SRCS = $(wildcard src/pulse-oximeter/*.c)
+ALARM_SRCS  := $(wildcard src/alarm-manager/*.c)
+OXIMETER_SRCS := $(wildcard src/pulse-oximeter/*.c)
 
 COMMON_OBJS = $(addprefix $(OUTPUT_DIR)/,$(COMMON_SRCS:.c=.o))
 ALARM_OBJS    = $(addprefix $(OUTPUT_DIR)/,$(ALARM_SRCS:.c=.o))
@@ -59,7 +60,7 @@ $(OUTPUT_DIR)/%.o: %.c
 	$(CC) -c $(DEPS) -o $@ $(INCLUDES) $(CCFLAGS_all) $(CCFLAGS) $<
 
 # Link alarm-manager
-$(ALARM_TARGET): $(ALARM_OBJS)
+$(ALARM_TARGET): $(ALARM_OBJS) $(COMMON_OBJS)
 	$(LD) $(LDFLAGS_$(ARTIFACT_TYPE)) $@ $(LDFLAGS_all) $(LDFLAGS) $^ $(LIBS_all) $(LIBS)
 
 # Link pulse-oximeter

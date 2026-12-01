@@ -20,15 +20,25 @@ Use the links below to jump to each section:
 - [Making and Testing Code Changes](#making-and-testing-code-changes)
 
 
-## 1. Building the Circuit
+## 1. Hardware Set-up
 
-Please build the following circuit for this workshop.
+### 1.1. Building the Circuit
+
+Please build the following circuit for this workshop. Also remember to connect the Raspberry Pi to its power supply.
+
 
 <p align="center">
   <img src="./assets/circuit-diagram.png" alt="circuit-diagram.png" width="50%">
 </p>
 
+### 1.2. Connecting the Monitor
+Throughout this workshop, you will use a provided graphical user interface to visualize physiological signals, patient measurements, and alarms.
 
+Connect the monitor to the Raspberry Pi using the provided micro-HDMI to HDMI cable or adapter.
+
+This should appear on your screen: 
+
+![QNX home](./assets/qnx-home.png)
 
 ## 2. Download Project Files
 
@@ -229,31 +239,29 @@ root
 **Note:** Keep this terminal open throughout the workshop. You will use it to run and test your programs.
 
 ### 5.4. Run the programs
+
 After switching to the root user, navigate to the directory where the deployed programs are located:
 
 ```bash
 cd /home/qnxuser
 ```
 
-Start the alarm manager in the background:
+Start the UI and begin sensor acquisition:
 
 ```bash
-./alarm-manager &
+(cd workshop-ui && ./ui_monitor) & ./pulse-oximeter
 ```
 
-Then start the pulse oximeter:
+This should appear on your monitor:
 
-```bash
-./pulse-oximeter
-```
+![Set up UI](./assets/set-up-ui.png)
 
 ### 5.5. Stop the programs
 
-To stop both programs manually, run:
+To stop both programs, type `Ctrl + C` and then run:
 
 ```bash
-slay pulse-oximeter
-slay alarm-manager
+slay ui_monitor pulse-oximeter
 ```
 
 ## Making and Testing Code Changes
@@ -263,17 +271,8 @@ Throughout the workshop, you will repeat the following workflow whenever you mod
 1. **Edit:** Make changes to the source code in the `src` folder.
 2. **Compile:** Run `make` in your development terminal.
 3. **Deploy:** Run `deploy.bat` or `deploy.sh` to transfer the updated program.
-4. **Run:** Switch to your Raspberry Pi terminal and run:
-
-   ```bash
-   ./alarm-manager &
-   ./pulse-oximeter
-   ```
-6. **Test:** Observe the output and verify that your changes work as expected.
-7. **Stop:** Press `Ctrl + C` to stop the pulse oximeter. If the alarm manager is still running, run:
-
-   ```bash
-   slay alarm-manager
-   ```
+4. **Run:** Switch to your Raspberry Pi terminal and run: `(cd workshop-ui && ./ui_monitor) & ./pulse-oximeter`
+5. **Test:** Observe the output and verify that your changes work as expected.
+6. **Stop:** Run `slay ui_monitor pulse-oximeter`
    
 **Remember:** You do not need to reconnect to the Raspberry Pi every time you make a change. Keep both terminals open and switch between them as needed.

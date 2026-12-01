@@ -6,32 +6,18 @@
 #include <sys/dispatch.h>
 #include <unistd.h>
 #include <stdint.h>
-#include <alarm_manager.h>
+#include <errno.h>
+#include "alarm_manager.h"
+#include "max30102.h"
+#include "ipc.h"
+
 #include <time.h>
-#include <pthread.h>
 
-double elapsed;
-int32_t SPO2; //SPO2
-int32_t heartRate; //Heart-rate
+// Connection IDs
+static int ui_coid = -1;
+static int alarm_coid = -1;
 
-void *update_alarm_thread(void *arg) {
-    for (;;) {
-        /*if(!update_alarm_states(SPO2, heartRate, elapsed)){
-            perror("Failed to update alarm state");
-            break;
-        }*/
-
-       // printf("\033[1;31m[HEART RATE]\033[0m%d BPM",heartRate);
-        //printf("; \e[1;34m[SPO2]\e[0m%d; ", SPO2);
-
-        //display_alarms();
-
-        printf("\n");
-
-        sleep(1);
-    }
-}
-
+// Create channel
 name_attach_t* init_channel(void) {
     name_attach_t *attach = name_attach(NULL, ALARM_NAME, 0);
     if (attach == NULL) {
@@ -40,65 +26,86 @@ name_attach_t* init_channel(void) {
     return attach; 
 }
 
-int main(void) {
-    struct timespec last_pulse_time;
-    bool first_pulse = true;
+// Connect to channel
+bool connect_channel(void) {
+    ui_coid = name_open(UI_NAME, 0);
 
-    // Create thread to update alarms
-    pthread_t update_alarm_id;
-    int resp = pthread_create(&update_alarm_id, NULL, update_alarm_thread,NULL);
-
-    if (resp != 0) {
-        perror("Thread creation failed");
-        return 1;
+    if (ui_coid == -1) {
+        perror("name_open");
+        return false;
     }
 
-    // Sensor aquistion
+    return true;
+}
+
+// Send alarms to UI
+bool send_ui_pulse(int code, int32_t value) {
+    int status = MsgSendPulse(ui_coid, -1, code, value);
+    return status != -1;
+}
+
+int main(void) {
+
+    // Create channel
     name_attach_t *attach = init_channel();
     usleep(1000);
 
-    struct _pulse pulse_msg;
-    int rcvid;
+     // Wait to connect to UI
+    while (!connect_channel()) {
+        usleep(100000);
+    }
 
-    for(;;){
-        // Wait to get message
-        rcvid = MsgReceive(attach->chid, &pulse_msg, sizeof(pulse_msg), NULL);
+    // Check for tripped alarms
+    Alarm_Parameters_t params = {
+        .heartRate = INVALID_READING,
+        .spo2      = INVALID_READING,
+        .ir        = 0
+    };
 
-        if (rcvid == -1) continue;
-        if(rcvid != 0) MsgReply(rcvid, 0, NULL, 0);
+    for(;;) {
 
-        switch (pulse_msg.code){
-            case EVENT_SENSOR_CONFIGURED:
-                if (pulse_msg.value.sival_int == 1) {
-                    printf("[INFO] Sensor reported successful configuration.\n");
-                } else {
-                    printf("[WARN] Sensor reported configuration FAILURE.\n");
-                }
-                break;
-            case EVENT_HEARTRATE:
-                struct timespec current_time;
-                clock_gettime(CLOCK_MONOTONIC, &current_time);
+        //Timeout 
+        TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE,NULL,NULL,NULL);
 
-                if (!first_pulse) {
-                    elapsed = (current_time.tv_sec - last_pulse_time.tv_sec) + (current_time.tv_nsec - last_pulse_time.tv_nsec) / 1e9;
-                }
+        // Poll for messages
+        struct _pulse pulse_msg;
+        int rcvid = MsgReceive(attach->chid, &pulse_msg, sizeof(pulse_msg), NULL);
 
-                last_pulse_time = current_time;
-                first_pulse = false;
+        if (rcvid > 0) {
+            MsgReply(rcvid, 0, NULL, 0);
 
-                heartRate = pulse_msg.value.sival_int;
-                break;
-            case EVENT_SPO2:
-                SPO2 = pulse_msg.value.sival_int;
-                break;
-            case _PULSE_CODE_DISCONNECT:
-                printf("[SYSTEM] Sender disconnected from the channel.\n");
-                ConnectDetach(pulse_msg.scoid);
-                break;
-            default:
-                printf("[SYSTEM] Received unknown pulse code: %d\n", pulse_msg.code);
-                break;
+        } else if (rcvid == 0) {
+            // Parse data from sensor
+            switch (pulse_msg.code) {
+                case EVENT_HEARTRATE:
+                    params.heartRate = pulse_msg.value.sival_int;
+                    clock_gettime(CLOCK_MONOTONIC, &params.last_bpm_us);
+                    break;
 
+                case EVENT_SPO2:
+                    params.spo2 = pulse_msg.value.sival_int;
+                    clock_gettime(CLOCK_MONOTONIC, &params.last_spo2_us);
+                    break;
+
+                case EVENT_IR:
+                    params.ir = pulse_msg.value.sival_int;
+                    break;
+
+                default:
+                    break;
+            }
+
+        } else if (errno != ETIMEDOUT && errno != EINTR) {
+            perror("MsgReceive");
+            break;
+        }
+
+        // Send updated alarms to UI
+        if(update_alarm_states(&params)) {
+            AlarmMessage_t alarm_msg;
+            get_alarms(&alarm_msg);
+
+            MsgSend(ui_coid, &alarm_msg, sizeof(alarm_msg) , NULL, 0);
         }
 
     }

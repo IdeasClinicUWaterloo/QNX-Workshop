@@ -3,6 +3,8 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <sys/neutrino.h>
+#include "max30102_dsp.h"
 
 #define BUS 1
 #define MAX30102_IIC_ADDRESS  0x57 //I2C Address
@@ -79,6 +81,17 @@
 #define MAX30102_SAMPLERATE_3200 7
 #define MAX30102_SENSE_BUF_SIZE  30
 
+// Sampling frequency
+#define FreqS 200   
+
+// Minimum IR value to detect finger
+#define IR_THRESHOLD 40000
+
+typedef void (*MAX30102_SampleCallback_t)(
+    uint32_t ir,
+    uint32_t red
+);
+
 bool MAX30102_begin(void);
 
 bool MAX30102_sensorConfiguration(
@@ -87,7 +100,12 @@ bool MAX30102_sensorConfiguration(
     uint8_t ledMode, 
     uint8_t sampleRate, 
     uint8_t pulseWidth, 
-    uint8_t adcRange);
+    uint8_t adcRange
+);
+
+void MAX30102_setFilter(IIR_4th_t *iir);
+
+void MAX30102_setSampleCallback(MAX30102_SampleCallback_t callback);
     
 void MAX30102_heartrateAndOxygenSaturation(
     int32_t *SPO2,
