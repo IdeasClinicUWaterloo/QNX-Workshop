@@ -1,54 +1,180 @@
-# Some Background
-## What is a Pulse Oximeter?
-
-A pulse oximeter measures your blood oxygen saturation (SPO2) and heart rate (BPM). It does this using a photodetector after emitting two wavelengths of light from two LEDs: one red and one infrared (IR) alongside a photodetector to measure the amount of light reflected back by your tissue. 
-
-Traditional pulse oximeters like the Nellcor N-560 uses a finger probe that contains these LEDs and a photodetector. For this workshop, we will be using the the MAX30102, a sensor that combines pulse oximetry (measuring the oxygen level of blood) and heart rate monitoring in one sensor.
-
-## RTOS (Real-Time Operating System)
-
-An RTOS (Real-Time Operating System) is an operating system designed for applications that require strict timing. Unlike conventional operating systems such as Windows and standard Linux, an RTOS prioritizes being predictable and meeting deadlines.
-
-RTOS is an umbrella term that covers a wide range of real-time operating systems, from lightweight systems for microcontrollers like Arduinos to systems for more powerful computing platforms, such as the Raspberry Pi (a single-board computer), which will be used in this workshop.
-
-## QNX
-
-QNX is a general-purpose RTOS owned by BlackBerry. It is widely used in industries where reliability and predictable timing are critical, particularly in medical devices, industrial automation, and other safety-critical systems.
-
-One advantage of QNX in the medical device industry is that specialized versions of QNX are pre-certified to functional safety standards, helping simplify the development and certification of safety-critical systems.
-
-## QNX Architecture
-One of the most important concepts to understand about QNX is its microkernel architecture. A kernel is the core part of an operating system. In many operating systems, services such as networking, graphics, and file systems are all built directly into the kernel. This is called a monolithic kernel.
-
-QNX takes a different approach by holding only the most essential functions inside the kernel. This is called a microkernel. Most services run as separate processes outside of it and communicate using message passing. 
-
-If an application or service crashes, QNX's architecture allows it to be restarted without affecting the rest of the system. This is especially important in medical device that must continue functioning even when individual components fail.
-
-A useful analogy is a restaurant. A monolithic kernel is like having everyone at one giant table. If a problem occurs at that table, it can disrupt everyone. A microkernel is like having many separate tables, each with its own waiter. Even if one table has a problem, the rest of the restaurant can continue normally.
 # Activity 1: Alarm management
-For this workshop, our pulse oximeter system is divided into three components:
+For this workshop, our pulse oximeter system is divided into three independent process on the Raspberry Pi:
 
 - **Pulse Oximeter**: Collects sensor readings from the MAX30102 and calculates BPM and SpO₂.
-- **User Interface (UI)**: Displays physiological signals, measurements and active alarms.
-- **Alarm Manager**: Monitors patient measurements and determines whether an alarm should be triggered.
+- **User Interface (UI)**: Displays sensor readings and active alarms.
+- **Alarm Manager**: Monitors the system and determines whether an alarm should be triggered.
 
-Each of these components runs as an independent process on the Raspberry Pi.
-
-The graphical user interface (UI) and code for the MAX30102 have already been provided. Run the programs and place your fingertip on the MAX30102 sensor. You should see your BPM and SpO2 displayed on the screen.
+The user interface (UI) and code for the MAX30102 have already been provided. Run the programs and place your fingertip on the MAX30102 sensor. You should see your BPM and SpO2 displayed on the screen.
 
 ![BPM and SPO2](./assets/bpm-spo2.png)
+
 ## Inter-Process Communication (IPC)
 
 Inter-Process Communication (IPC) allows separate processes to exchange information and work together. This is important in microkernel operating systems like QNX, where many operating system services run as independent processes outside the kernel.
 
-In our system, the sensor process sends measurements from the MAX30102 to the UI process which displays it on the monitor. In this activity, you creat the IPC for the alarm management process.
-
 ### Synchronous Message Passing
 
-The most basic form of IPC in the QNX RTOS is synchronous message passing, also referred to as **Send/Receive/Reply**.
+Synchronous messaging (**Send/Receive/Reply**) is the main form of IPC in QNX.
 
-In synchronous message passing, the process requesting a service is called the **client**, and the process providing the service is called the **server**.
-
-The client sends a message to the server and waits for a reply. The server receives the message, performs the requested task, and sends back a response. The client cannot continue execution on the sending thread until a reply is received.
+The process sending the message is called the **client** and the process recieving the message is called the **server**. The client sends a message to the server and waits for a reply. The server receives the message, performs the requested task, and sends back a response. The client **cannot** continue execution on the sending thread until a reply is received.
 
 In this activity, you will use synchronous messages to send alarms from the alarm manager to the UI.
+
+### Pulses
+
+QNX also has non-blocking messaging called pulses. A pulse is a tiny message with a payload that is 72 bits (an 8-bit code and 64 bits of data). 
+
+In this activity, you will use pulses to send sensor readings from the MAX30102 to the alarm manager.
+
+---
+
+## 1. Receive Pulses
+
+Navigate to `src/alarm-manager/main.c`
+
+### 1.1. Create a channel to receive pulses
+
+To communicate with the alarm manager, the alarm manager must create a channel. The sensor process can then connect to this channel and send messages containing sensor data.
+
+In QNX, a server can register its name using: 
+
+```C
+name_attach_t *attach = name_attach(NULL, "server-name", 0);
+```
+
+This code: 
+- Creates a channel for receiving messages under the name "server-name"
+- Allows clients to find the server easily using its name
+
+If successful, the function returns a pointer to a `name_attach_t` structure containing information about the channel. If it fails, it returns NULL.
+
+**Your task:**
+
+1. Complete the `init_channel()` function to create a named channel for the Alarm Manager. 
+2. Call `init_channel()` inside `main()` and store its return value. You will need this value later when receiving pulses.
+
+**Note:** 
+
+The alarm manager channel name is already defined in `src/common/workshop_ipc_defs.h`
+
+
+### 1.2. Receive pulses
+
+Once a channel has been created, the alarm manager can wait for incoming pulses using `MsgReceive()`. 
+
+In QNX, pulses can be received using: 
+
+```C
+struct _pulse pulse_msg;
+int rcvid = MsgReceive(attach->chid, &pulse_msg, sizeof(pulse_msg), NULL);
+```
+
+This code: 
+- Waits for a pulse to arrive and stores it in `pulse_msg`
+- Returns a receive ID (`rcvid`) indicating what was received
+
+**Your task:**
+
+Wait for pulses in the main event loop. 
+
+### 1.3. Handle Incoming Pulses
+
+The value of `rcvid` can be used to determine what was received.
+
+| rcvid | Meaning |
+| :--- | ---: |
+| 0 | Pulse was recieved |
+| > 0 | A regular message was recieved |
+| -1 | An error occurred |
+
+The pulse information can be accessed using:
+
+```C
+// The type of pulse
+pulse_msg.code
+
+// The value carried by the pulse
+pulse_msg.value.sival_int
+```
+
+You can parse received pulses using the following code:
+```C
+if (rcvid == 0) {
+    // Parse data from sensor
+    switch (pulse_msg.code) {
+
+        case EVENT_A:
+            int value_a = pulse_msg.value.sival_int;
+            printf("Received value A: %d\n", value_a);
+
+            break;
+
+        case EVENT_B:
+            int value_b = pulse_msg.value.sival_int;
+            printf("Received value B: %d\n", value_b);
+            
+            break;
+
+        default:
+            break;
+    }
+
+} else if (rcvid == -1) {
+    perror("Msg error");
+    break;
+}
+```
+**Your task:**
+
+Parse incoming pulses in the main event loop and try simply printing these values to the console first.
+
+**Note:** 
+
+The different type of pulse events for this workshop is already defined in `src/common/workshop_ipc_defs.h`
+
+## 2. Send Pulses
+
+Navigate to `src/pulse-oximeter/main.c`
+
+### 2.1. Connect to the Alarm Manager
+
+In QNX, a client can connect to a named server using:
+```C
+name_open("server-name", 0);
+```
+
+This code: 
+- Finds the server by name 
+- Returns a connection ID (coid) which can be used to send messages and pulses
+
+**Your task:**
+
+Using `connect_ui_channel()` as a reference, complete `connect_alarm_channel()` to establish a connection to the Alarm Manager.
+
+### 2.2. Send sensor measurements
+
+The Pulse Oximeter already sends sensor measurements to the UI using the provided `send_pulse()` function:
+
+```C
+send_pulse(ui_coid, EVENT_HEARTRATE, heartRate);
+```
+
+**Your task:**
+
+Using the existing UI communication code as a reference:
+
+1. Send the IR measurement to the Alarm Manager inside onNewSample().
+2. Send the heart rate and SpO₂ measurements to the Alarm Manager inside the main event loop.
+
+## 3. Test Your Code
+
+Compile and deploy your updated code to the Raspberry Pi.
+
+Start the programs and place your fingertip on the MAX30102 sensor.
+
+If your implementation is successful, the Alarm Manager should print the received heart rate, SpO₂ and IR measurements to the terminal.
+
+---
+
+You have now successfully established communication between two independent processes using QNX pulses!
