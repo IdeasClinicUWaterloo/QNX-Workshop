@@ -20,7 +20,7 @@ Synchronous messaging (**Send/Receive/Reply**) is the main form of IPC in QNX.
 
 The process sending the message is called the **client** and the process recieving the message is called the **server**. The client sends a message to the server and waits for a reply. The server receives the message, performs the requested task, and sends back a response. The client **cannot** continue execution on the sending thread until a reply is received.
 
-In this activity, you will use synchronous messages to send alarms from the alarm manager to the UI.
+In Activity 2, you will use synchronous messages to send alarms from the Alarm Manager to the UI.
 
 ### Pulses
 
@@ -180,16 +180,10 @@ If your implementation is successful, the Alarm Manager should print the receive
 
 You have now successfully established communication between two independent processes using QNX pulses!
 
-<div style="display:flex; justify-content:center; position:relative;">
-  <span style="position:absolute; left:0;">
-    <b>Back:</b> <a href="./set-up-project.md">Set Up Your Project Coefficients</a>
-  </span>
-
-  <span>
-    <b><a href="../README.md">Top</a></b>
-  </span>
-
-  <span style="position:absolute; right:0;">
-    <b>Next:</b> <a href="./activity-02.md">Activity 2: Detecting Alarm Conditions</a>
-  </span>
+<div>
+  <b>Back:</b> <a href="./set-up-project.md">Set Up Your Project</a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
+  <b><a href="../README.md">Top</a></b>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <b>Next:</b> <a href="./activity-02.md">Activity 2: Detecting Alarm Conditions</a>
 </div>
