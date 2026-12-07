@@ -1,8 +1,10 @@
-# Background Information
+# Appendix A: Key Concepts and Terminology
 
 ## What is a Pulse Oximeter?
 
 A pulse oximeter measures your blood oxygen saturation (SPO2) and heart rate (BPM). It does this by emitting two wavelengths of light from two LEDs: one red and one infrared (IR) and uses a photodetector to measure the amount of light reflected back by your tissue. 
+
+Blood oxygen saturation is given as a percentage because it is defined as the ratio of oxyhemoglobin to the total hemoglobin concentration. In layman's terms, SPO2 is a percentage of how full your red blood cells are with oxygen.
 
 ## RTOS (Real-Time Operating System)
 

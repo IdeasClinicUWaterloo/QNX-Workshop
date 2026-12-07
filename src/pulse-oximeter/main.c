@@ -3,7 +3,7 @@
 #include <sys/neutrino.h>
 #include <unistd.h>
 #include <stdint.h>
-#include "ipc.h"
+#include "workshop_ipc_defs.h"
 #include "max30102.h"
 #include "max30102_dsp.h"
 
@@ -73,9 +73,9 @@ int main(void) {
     // Register callback
     MAX30102_setSampleCallback(onNewSample);
 
-    /*IIR_4th_t bpf[2] = {0};
+    IIR_4th_t bpf[2] = {0};
     init_iir4(bpf);
-    MAX30102_setFilter(bpf);*/
+    MAX30102_setFilter(bpf);
 
     // Continuously calculate heartrate and SPO2
     for (;;) {

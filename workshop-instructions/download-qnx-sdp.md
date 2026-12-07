@@ -86,3 +86,14 @@ Go back to the home screen of the **QNX Software Center**.
 You should see the package name `qnx800` in the `Active Installation` dropdown if it was installed correctly.
 
 ![verify.png](./assets/verify.png)
+
+
+<div style="display:flex; justify-content:center; position:relative;">
+  <span style="position:absolute; left:0;">
+    <b>Back:</b> <a href="../README.md">Top</a>
+  </span>
+
+  <span style="position:absolute; right:0;">
+    <b>Next:</b> <a href="./set-up-project.md">Set Up Your Project</a>
+  </span>
+</div>

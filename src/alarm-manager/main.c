@@ -9,7 +9,7 @@
 #include <errno.h>
 #include "alarm_manager.h"
 #include "max30102.h"
-#include "ipc.h"
+#include "workshop_ipc_defs.h"
 
 #include <time.h>
 

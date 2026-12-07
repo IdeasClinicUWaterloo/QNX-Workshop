@@ -14,5 +14,11 @@ In this workshop, you will develop a simplified pulse oximeter monitoring system
 ## Table of Contents
 
 ### Setting up QNX Development Environment
-1. [Download QNX Sofware Development Platform (SDP) 8.0](workshop/download-qnx-sdp.md)
-2. [Set Up Your Project](workshop/set-up-project.md)
+1. [Download QNX Sofware Development Platform (SDP) 8.0](workshop-instructions/download-qnx-sdp.md)
+2. [Set Up Your Project](workshop-instructions/set-up-project.md)
+
+### Activities
+3. [Activity 1: Pulse-Based Communication](./workshop-instructions/activity-01.md)
+4. [Activity 2: Detecting Alarm Conditions](./workshop-instructions/activity-02.md)
+5. [Activity 3: Introduction to QPLMS](./workshop-instructions/activity-03.md)
+6. [Activity 4: Digital Signal Processing](./workshop-instructions/activity-04.md)

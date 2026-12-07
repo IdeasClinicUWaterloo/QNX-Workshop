@@ -1,5 +1,5 @@
-#ifndef IPC_H
-#define IPC_H
+#ifndef WORKSHOP_IPC_DEFS_H
+#define WORKSHOP_IPC_DEFS_H
 
 #include <sys/neutrino.h>
 

@@ -22,7 +22,7 @@ INCLUDES += -Isrc/common/rpi_gpio/public
 INCLUDES += -Isrc/common/rpi_i2c/public
 INCLUDES += -Isrc/alarm-manager
 INCLUDES += -Isrc/pulse-oximeter
-INCLUDES += -Isrc/common/ipc
+INCLUDES += -Isrc/common/workshop_ipc_defs
 
 #Compiler flags for build profiles
 CCFLAGS_release += -O2

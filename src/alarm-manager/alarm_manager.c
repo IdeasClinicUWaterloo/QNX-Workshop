@@ -3,7 +3,7 @@
 #include <time.h>
 #include <rpi_i2c.h>
 #include "alarm_manager.h"
-#include "ipc.h"
+#include "workshop_ipc_defs.h"
 #include "max30102.h"
 
 // Alarm limits

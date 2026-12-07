@@ -276,3 +276,18 @@ Throughout the workshop, you will repeat the following workflow whenever you mod
 6. **Stop:** Run `slay ui_monitor pulse-oximeter`
    
 **Remember:** You do not need to reconnect to the Raspberry Pi every time you make a change. Keep both terminals open and switch between them as needed.
+
+
+<div style="display:flex; justify-content:center; position:relative;">
+  <span style="position:absolute; left:0;">
+    <b>Back:</b> <a href="./download-qnx-sdp.md">Download QNX SDP 8.0</a>
+  </span>
+
+  <span>
+    <b><a href="../README.md">Top</a></b>
+  </span>
+
+  <span style="position:absolute; right:0;">
+    <b>Next:</b> <a href="./activity-01.md">Activity 1: Pulse-Based Communication</a>
+  </span>
+</div>

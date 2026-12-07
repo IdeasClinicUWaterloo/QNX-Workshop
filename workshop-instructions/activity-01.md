@@ -1,4 +1,5 @@
-# Activity 1: Alarm management
+# Activity 1: Pulse-Based Communication
+
 For this workshop, our pulse oximeter system is divided into three independent process on the Raspberry Pi:
 
 - **Pulse Oximeter**: Collects sensor readings from the MAX30102 and calculates BPM and SpO₂.
@@ -127,7 +128,7 @@ if (rcvid == 0) {
 ```
 **Your task:**
 
-Parse incoming pulses in the main event loop and try simply printing these values to the console first.
+Parse incoming pulses in the main event loop and try simply printing these values to the console.
 
 **Note:** 
 
@@ -164,7 +165,7 @@ send_pulse(ui_coid, EVENT_HEARTRATE, heartRate);
 
 Using the existing UI communication code as a reference:
 
-1. Send the IR measurement to the Alarm Manager inside onNewSample().
+1. Send the IR measurement to the Alarm Manager inside `onNewSample()`.
 2. Send the heart rate and SpO₂ measurements to the Alarm Manager inside the main event loop.
 
 ## 3. Test Your Code
@@ -178,3 +179,17 @@ If your implementation is successful, the Alarm Manager should print the receive
 ---
 
 You have now successfully established communication between two independent processes using QNX pulses!
+
+<div style="display:flex; justify-content:center; position:relative;">
+  <span style="position:absolute; left:0;">
+    <b>Back:</b> <a href="./set-up-project.md">Set Up Your Project Coefficients</a>
+  </span>
+
+  <span>
+    <b><a href="../README.md">Top</a></b>
+  </span>
+
+  <span style="position:absolute; right:0;">
+    <b>Next:</b> <a href="./activity-02.md">Activity 2: Detecting Alarm Conditions</a>
+  </span>
+</div>
