@@ -6,7 +6,7 @@ Navigate to the folder, `src/alarm-manager`, where you will find two additional 
 - `alarm_manager.h`: Defines the alarm types, priorities, states, and data structures.
 - `alarm_manager.c`: Contains the logic used to detect alarm conditions and update alarm states.
 
-Inside `alarm_manager.c`, you will find an array defining the alarms used in this workshop that are inspired by the Nellcor N-560;
+Inside `alarm_manager.c`, you will find an array defining the alarms used in this workshop, which are inspired by the Nellcor N-560:
 
 | Alarm Name | Priority  |
 | :--- | :--- |
@@ -25,7 +25,7 @@ The alarm manager is responsible for evaluating incoming sensor data, activating
 
 ## 1. Alarms 
 
-We provided `set_alarm_state()` that sets the alarm to either `STATE_INACTIVE` or `STATE_ACTIVE` based on a given condiiton. The method returns `true` is the alarm has changed state and `false` otherwise. 
+The provided `set_alarm_state()` function sets the alarm to either `STATE_INACTIVE` or `STATE_ACTIVE` based on a given condition. The function returns `true` if the alarm state has changed and `false` otherwise.
 
 You are also provided with a structure called `Alarm_Parameters_t` which stores the sensor readings used to determine if an alarm should be activated or cleared.
 
@@ -35,17 +35,20 @@ As you implement each alarm, test your program using simulated measurements or b
 
 **Your task:**
 
-Instead of printing incoming pulses to the console, store the recieved readings in `Alarm_Parameters_t` as they arrive. 
+Instead of printing incoming pulses to the console, store the received readings in `Alarm_Parameters_t` as they arrive.
 
 ### 1.2. Loss of Pulse
 
-The AC component of the infrared (IR) and red light of the sensor represents flucating blood volume caused by each heartbeat and is used to calculate both heart rate and oxygen saturation (SpO₂). Loss of pulse can result in a very small or absent AC component. Signal processing techniques, such as filtering, can be used to help detect this.
+The AC component of the infrared (IR) and red light signals represents fluctuations in blood volume caused by each heartbeat and is used to calculate both heart rate and oxygen saturation (SpO₂). Loss of pulse can result in a very small or absent AC component. Signal processing techniques, such as filtering, can be used to help detect this.
 
 For this workshop, we will use a simplified approach. The loss-of-pulse alarm will be activated when both heart rate and SpO₂ measurements are invalid for three consecutive measurement updates while a finger is still detected on the sensor.
+
+Increment the invalid measurement counter only once per complete heart rate and SpO₂ measurement update, rather than once for every incoming pulse. Reset the counter when either measurement becomes valid or when the finger is removed.
 
 Finger presence is estimated by checking whether the reflected IR light measurement exceeds `IR_THRESHOLD`.
 
 **Your task:**
+
 Complete the loss-of-pulse section of `update_alarm_states()`.
 
 **Provided constants:**
@@ -54,23 +57,23 @@ Complete the loss-of-pulse section of `update_alarm_states()`.
 - `IR_THRESHOLD`
 - `PULSE_LOSS_MAX_INVALID_COUNT`
 
-### 1.3. SPO2 Alarms
+### 1.3. SpO₂ Alarms
 
-Blood oxygen saturation (SpO₂) in healthy individuals is typically between 95% and 100%. However, many bedside pulse oximeters, such as the Nellcor N-560, use a default lower alarm limit of approximately 85%. This lower threshold helps reduce alarm fatigue by avoiding alarms caused by brief desaturations, motion artifacts, or etc.
+Blood oxygen saturation (SpO₂) in healthy individuals is typically between 95% and 100%. For this workshop, we will use a lower SpO₂ alarm limit of 85%, based on the factory default settings of the Nellcor N-560. This threshold is used for educational purposes and should not be interpreted as a clinical recommendation.
 
-For this workshop, an SpO₂ Low alarm should be activated whenever the measured SpO₂ value falls below 85% and cleared once it returns to the acceptable range.
+The SpO₂ Low alarm should be activated when a valid SpO₂ measurement falls below `SPO2_LO_LIMIT` (85%) and cleared when the measurement returns to the acceptable range.
 
 **Your task:**
 
-Complete the SPO2 section of `update_alarm_states()`
+Complete the SpO₂ section of `update_alarm_states()`.
 
 **Provided constant:** `SPO2_LO_LIMIT`
 
-### 1.4. Heartrate Alarms
+### 1.4. Heart Rate Alarms
 
 A typical adult resting heart rate is between 60 and 100 BPM. However, heart rate can vary depending on physical activity, age and medical conditions.
 
-For this workshop, we will use an upper alarm limit of 170 BPM and a lower alarm limit of 40 BPM to math the Nellcor N-560.
+For this workshop, we will use an upper alarm limit of 170 BPM and a lower alarm limit of 40 BPM to match the factory default settings of the Nellcor N-560.
 
 **Your task:**
 
@@ -89,7 +92,9 @@ The MAX30102 communicates with the Raspberry Pi using I²C. We can check whether
 
 Using the provided I²C client API, we can perform this check with:
 
-<pre><code class="language-c">int resp = smbus_read_byte_data(BUS, MAX30102_IIC_ADDRESS, MAX30102_PARTID, &part_id);</code></pre>
+```c
+int resp = smbus_read_byte_data(BUS, MAX30102_IIC_ADDRESS, MAX30102_PARTID, &part_id);
+```
 
 
 This method: 
@@ -102,56 +107,55 @@ If the read operation fails or the returned part ID does not match the expected 
 **Your task:**
 
 Using the provided `is_sensor_connected()` function, complete the sensor disconnection section of `update_alarm_states()`.
-## 3. Send Alarms to the UI
 
-Navigate to `src/alarm-manager/main.c`
+## 2. Send Alarms to the UI
 
-You will use synchronous messaging to send the array of the alarms that are stored in a structure of `AlarmMessage_t` that has a code type of `EVENT_ALARM` and contains the array of alarms. It is used because the size of the alarms is greater than 64 bits and ...
+Navigate to `src/alarm-manager/main.c`.
 
-In QNX, you can send synchronous messages using: 
-```C
+The alarm information is stored in a structure called `AlarmMessage_t`, which contains the message code `EVENT_ALARM` and an array of alarms.
+
+Unlike pulses, synchronous messages can carry larger data structures. Since `AlarmMessage_t` exceeds the payload capacity of a pulse, we use `MsgSend()` to transfer the complete alarm information to the UI.
+
+In QNX, you can send synchronous messages using:
+
+```c
 TestMessage_t msg;
-int status = MsgSend( coid, &msg, sizeof(msg), NULL, 0);
+int status = MsgSend(coid, &msg, sizeof(msg), NULL, 0);
 ```
 
 **This code:**
-- Sends the contents of data to a server channel from coid.
-- Blocks the client until the server processes the request and replies.
-- Returns the status value provided by MsgReply(), or an error if the message transaction fails.
-
+- Sends a message to the server using the connection ID (`coid`).
+- Blocks the calling thread until the server replies or an error occurs.
+- Returns the status value provided by `MsgReply()`, or `-1` if the message transaction fails.
 
 **Your task:**
 
-Send alarms to the UI from `main.c` using `AlarmMessage_t alarm_msg`
-## 4. Test Your Code
+Send the alarm information to the UI from `main.c` using `AlarmMessage_t alarm_msg`.
+
+## 3. Test Your Code
 
 Compile and deploy your updated code to the Raspberry Pi.
 
 Start the programs and place your fingertip on the MAX30102 sensor.
 
-You can change thresholds and you should see alarms popup on the screen like you can move finger or change thresholds.
+Test the alarm conditions using simulated measurements or by temporarily adjusting the alarm thresholds.
 
-You can run in terminal using: 
+Verify that:
 
-```html
-<insert commands here />
-```
+- The appropriate alarms appear on the UI when their conditions are met.
+- The alarms are cleared when their conditions are resolved.
+- Sensor measurements continue to update on the UI.
+
+Remember to restore the original alarm thresholds after testing.
 
 ---
 
-You have now successfully create alarms!
+You have now successfully implemented alarm detection and synchronous communication between the Alarm Manager and the UI!
 
-<div style="display:flex; justify-content:center; position:relative;">
-
-  <span style="position:absolute; left:0;">
-    <b>Back:</b> <a href="./activity-01.md">Activity 1: Pulse-Based Communication</a>
-  </span>
-  
-  <span>
-    <b><a href="../README.md">Top</a></b>
-  </span>
-
-  <span style="position:absolute; right:0;">
-    <b>Next:</b> <a href="./activity-03.md">Activity 3: Introduction to QPLMS</a>
-  </span>
+<div>
+  <b>Back:</b> <a href="./activity-01.md">Activity 1: Pulse-Based Communication</a>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <b><a href="../README.md">Top</a></b>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <b>Next:</b> <a href="./activity-03.md">Activity 3: Introduction to QPLMS</a>
 </div>
