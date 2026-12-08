@@ -30,8 +30,6 @@ Refer to the [Raspberry Pi GPIO pinout diagram](https://www.raspberrypi.com/docu
 
 ### Connect the Monitor
 
-This project contains a pre-built graphical user interface (UI) that displays sensor readings and alarms.
-
 Connect the monitor to the Raspberry Pi using the provided micro-HDMI to HDMI cable or adapter.
 
 Connect the Raspberry Pi to its power supply and wait for QNX to finish booting.
