@@ -2,7 +2,6 @@
 #include <stdint.h>
 #include <max30102_dsp.h>
 
-// Initialize the sample history of an IIR filter section
 void init_iir(IIR_4th_t *iir) {
     iir->xn = 0;
     iir->xn_1 = 0;
@@ -13,61 +12,56 @@ void init_iir(IIR_4th_t *iir) {
     iir->yn_2 = 0;
 }
 
-// Process a new sample through a second-order IIR filter
+// TODO: 
 double update_iir(IIR_4th_t *iir, double x) {
-    double y = 0;
+    double y = iir->b0*x
+             + iir->b1*iir->xn_1
+             + iir->b2*iir->xn_2
+             - iir->a1*iir->yn_1
+             - iir->a2*iir->yn_2;
 
-    // TODO: Calculate the output using the IIR difference equation
+    // Update history
+    iir->xn_2 = iir->xn_1;
+    iir->xn_1 = x;
+    iir->xn = x;
 
-
-    // TODO: Update the input sample history
-
-
-    // TODO: Update the output sample history
-
+    iir->yn_2 = iir->yn_1;
+    iir->yn_1 = y;
+    iir->yn = y;
 
     return y;
 }
 
-// Initialize the fourth-order IIR filter
 void init_iir4(IIR_4th_t iir[2]) {
     // Section 1
-    // TODO: Enter the filter coefficients
-    iir[0].b0 = 0;
+    iir[0].b0 = 0.002985392180862;
     iir[0].b1 = 0;
-    iir[0].b2 = 0;
+    iir[0].b2 = -0.002985392180862;
 
-    iir[0].a1 = 0;
-    iir[0].a2 = 0;
+    iir[0].a1 = -1.967238881055;
+    iir[0].a2 = 0.9680018039918;
 
     // Section 2
-    // TODO: Enter the filter coefficients
-    iir[1].b0 = 0;
+    iir[1].b0 = 2.0;
     iir[1].b1 = 0;
-    iir[1].b2 = 0;
+    iir[1].b2 = -2.0;
 
-    iir[1].a1 = 0;
-    iir[1].a2 = 0;
+    iir[1].a1 = -1.793652442395;
+    iir[1].a2 = 0.8199561260632;
 
     init_iir(&iir[0]);
     init_iir(&iir[1]);
 }
 
-// Reset the sample history of both filter sections
 void reset_iir4(IIR_4th_t iir[2]) {
     init_iir(&iir[0]);
     init_iir(&iir[1]);
 }
 
-// Process a new sample through the fourth-order IIR filter
+// TODO:
 int32_t update_iir4(IIR_4th_t iir[2], int32_t input) {
-    double output = 0;
+    double y1 = update_iir(&iir[0], (double)input);
+    double y2 = update_iir(&iir[1], y1);
 
-    // TODO: Pass the input through the first filter section
-
-
-    // TODO: Pass the result through the second filter section
-
-
-    return (int32_t)output;
+    return (int32_t)y2;
 }
