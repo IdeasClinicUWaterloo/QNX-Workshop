@@ -181,7 +181,12 @@ Navigate to the directory containing the deployed programs:
 ```bash
 cd /home/qnxuser
 ```
-
+Give the programs execute permissions to run: 
+```bash
+chmod +x ./alarm-manager
+chmod +x ./pulse-oximeter
+chmod +x ./workshop-ui/ui_monitor
+```
 Start the UI and Pulse Oximeter processes:
 ```bash
 (cd workshop-ui && ./ui_monitor) & ./pulse-oximeter
