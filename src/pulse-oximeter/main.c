@@ -30,7 +30,8 @@ bool connect_channels(void) {
         }
     }
 
-    return ui_coid != -1 && alarm_coid != -1;
+    // TODO 3：Add Alarm Manager to return
+    return ui_coid != -1;
 }
 
 
