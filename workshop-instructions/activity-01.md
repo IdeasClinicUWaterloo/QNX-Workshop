@@ -152,7 +152,7 @@ If the function fails, it returns -1.
 
 #### You will:
 
-Locate `TODO 3` inside `connect_channels()`. Replace -1 with a call to `name_open()` using the Alarm Manager's channel name.
+Locate `TODO 3` inside `connect_channels()`. Replace -1 with a call to `name_open()` using the Alarm Manager's channel name. You will also include the Alarm Manager's connection ID in the function's return value.
 
 **Hint:** 
 - Use the existing code for the UI channel as a reference.
