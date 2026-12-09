@@ -8,7 +8,6 @@ You can the links below to jump to each section:
 - [Hardware Setup](#hardware-setup)
 - [Download Project Files](#download-project-files)
 - [Setting Up the Development Environment](#setting-up-the-development-environment)
-- [Compile, Deploy and Run Your Code](#compile-deploy-and-run-your-code)
 - [Stop Your Programs](#stop-your-programs)
 - [Summary: Making and Testing Code Changes](#summary-making-and-testing-code-changes)
 
@@ -179,40 +178,15 @@ For example:
 cd C:\Users\<your-username>\Downloads\QNX-Workshop-main
 ```
 
-> **Note:** Keep this Command Prompt open throughout the workshop. The QNX development environment is initialized for this terminal session. If you open a new terminal, you may need to run `qnxsdp-env.bat` again.
+Then compile the project:
 
----
-
-## Compile, Deploy, and Run Your Code
-
-### Compile Your Code
-In your Development Terminal, run:
-
-```bash
+```cmd
 make
 ```
 
 This compiles the project into executable programs that can run on the Raspberry Pi under QNX.
 
-### Deploy Your Code
-After compiling successfully, run the provided deployment script to transfer the programs to the Raspberry Pi.
-
-#### Windows
-Run:
-
-```powershell
-.\deploy.bat
-```
-
-#### Linux:
-
-Run:
-
-```bash
-./deploy.sh
-```
-
-Enter the workshop password when prompted.
+> **Note:** Keep this Command Prompt open throughout the workshop. If you open a new terminal, you may need to run `qnxsdp-env.bat` again.
 
 ### Run Your Programs
 Switch to your **Raspberry Pi Terminal**.
@@ -229,7 +203,7 @@ chmod +x ./workshop-ui/ui_monitor
 ```
 Start the UI and Pulse Oximeter processes:
 ```bash
-(cd workshop-ui && ./ui_monitor) & ./pulse-oximeter
+(cd workshop-ui && ./ui_monitor) & ./pulse-oximeter & ./alarm-manager
 ```
 For now, we will only run these two processes. You will introduce the Alarm Manager in an activity.
 
@@ -254,7 +228,7 @@ Press `Ctrl + C` in your Raspberry Pi Terminal.
 
 To stop any remaining workshop processes, run:
 ```bash
-slay ui_monitor pulse-oximeter
+slay ui_monitor pulse-oximeter alarm-manager
 ```
 
 ---
