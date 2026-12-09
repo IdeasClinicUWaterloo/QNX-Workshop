@@ -1,161 +1,297 @@
 # Activity 2: Detecting Alarm Conditions
-## Pulse Oximeter Alarm Types
 
-Navigate to the folder, `src/alarm-manager`, where you will find two additional files:
+In the previous activity, you created communication between the Pulse Oximeter and the Alarm Manager.
 
-- `alarm_manager.h`: Defines the alarm types, priorities, states, and data structures.
-- `alarm_manager.c`: Contains the logic used to detect alarm conditions and update alarm states.
+In this activity, you will use the received data to detect alarm conditions and communicate them to the User Interface (UI).
 
-Inside `alarm_manager.c`, you will find an array defining the alarms used in this workshop, which are inspired by the Nellcor N-560:
-
-| Alarm Name | Priority  |
-| :--- | :--- |
-| Loss of Pulse | High |
-| SpO2 Low | Medium  | 
-| BPM Low | Medium | 
-| BPM High | Medium  | 
-| Sensor Off | Low | 
-| Measurement Timeout | Low |
-
-The alarm manager is responsible for evaluating incoming sensor data, activating alarms when necessary, and clearing alarms once the condition is resolved.
-
+## What You'll Learn in This Activity
+- How to detect alarm conditions based on sensor data.
+- How to send structured information between processes using synchronous messaging in QNX.
 
 ---
 
+## Pulse Oximeter Alarms
 
-## 1. Alarms 
+Patient monitoring devices use alarms to notify healthcare professionals of abnormal measurements or technical problems.
 
-The provided `set_alarm_state()` function sets the alarm to either `STATE_INACTIVE` or `STATE_ACTIVE` based on a given condition. The function returns `true` if the alarm state has changed and `false` otherwise.
+Our pulse oximeter system contains six alarms inspired by the Nellcor N-560:
 
-You are also provided with a structure called `Alarm_Parameters_t` which stores the sensor readings used to determine if an alarm should be activated or cleared.
-
-As you implement each alarm, test your program using simulated measurements or by temporarily adjusting the alarm thresholds. Print a message to the terminal to verify that the alarm is working as expected.
-
-### 1.1. Update the Alarm Parameters
-
-**Your task:**
-
-Instead of printing incoming pulses to the console, store the received readings in `Alarm_Parameters_t` as they arrive.
-
-### 1.2. Loss of Pulse
-
-The AC component of the infrared (IR) and red light signals represents fluctuations in blood volume caused by each heartbeat and is used to calculate both heart rate and oxygen saturation (SpO₂). Loss of pulse can result in a very small or absent AC component. Signal processing techniques, such as filtering, can be used to help detect this.
-
-For this workshop, we will use a simplified approach. The loss-of-pulse alarm will be activated when both heart rate and SpO₂ measurements are invalid for three consecutive measurement updates while a finger is still detected on the sensor.
-
-Increment the invalid measurement counter only once per complete heart rate and SpO₂ measurement update, rather than once for every incoming pulse. Reset the counter when either measurement becomes valid or when the finger is removed.
-
-Finger presence is estimated by checking whether the reflected IR light measurement exceeds `IR_THRESHOLD`.
-
-**Your task:**
-
-Complete the loss-of-pulse section of `update_alarm_states()`.
-
-**Provided constants:**
-
-- `INVALID_READING`
-- `IR_THRESHOLD`
-- `PULSE_LOSS_MAX_INVALID_COUNT`
-
-### 1.3. SpO₂ Alarms
-
-Blood oxygen saturation (SpO₂) in healthy individuals is typically between 95% and 100%. For this workshop, we will use a lower SpO₂ alarm limit of 85%, based on the factory default settings of the Nellcor N-560. This threshold is used for educational purposes and should not be interpreted as a clinical recommendation.
-
-The SpO₂ Low alarm should be activated when a valid SpO₂ measurement falls below `SPO2_LO_LIMIT` (85%) and cleared when the measurement returns to the acceptable range.
-
-**Your task:**
-
-Complete the SpO₂ section of `update_alarm_states()`.
-
-**Provided constant:** `SPO2_LO_LIMIT`
-
-### 1.4. Heart Rate Alarms
-
-A typical adult resting heart rate is between 60 and 100 BPM. However, heart rate can vary depending on physical activity, age and medical conditions.
-
-For this workshop, we will use an upper alarm limit of 170 BPM and a lower alarm limit of 40 BPM to match the factory default settings of the Nellcor N-560.
-
-**Your task:**
-
-Complete the heart rate section of `update_alarm_states()` to activate the appropriate alarm when a valid heart rate measurement falls outside these limits.
-
-**Provided constants:**
-- `BPM_HI_LIMIT`
-- `BPM_LO_LIMIT`
+| Alarm | Priority | Condition |
+| :--- | :--- | :--- |
+| Loss of Pulse | High | A finger is detected, but repeated measurements are invalid. |
+| SpO₂ Low | Medium | SpO₂ is below 85%. |
+| BPM Low | Medium | Heart rate is below 40 BPM. |
+| BPM High | Medium | Heart rate is above 170 BPM. |
+| Sensor Off | Low | The sensor is disconnected or unresponsive. |
 
 
-### 1.5. Sensor Disconnection Alarm
+The Alarm Manager is responsible for evaluating these conditions, activating alarms when necessary and clearing alarms when their conditions are resolved.
 
-Unlike the previous alarms, sensor disconnection is a technical alarm rather than a physiological alarm.
-
-The MAX30102 communicates with the Raspberry Pi using I²C. We can check whether the sensor is responding by attempting to read its part ID register.
-
-Using the provided I²C client API, we can perform this check with:
-
-```c
-int resp = smbus_read_byte_data(BUS, MAX30102_IIC_ADDRESS, MAX30102_PARTID, &part_id);
-```
+> **Note:** 
+> These alarm conditions and thresholds are simplified for this workshop and are not intended for clinical use.
 
 
-This method: 
-- Reads one byte from a specific address (`MAX30102_IIC_ADDRESS`) and a specific register (`MAX30102_PARTID`)
-- Returns in `resp` if the call was successful and stores the part ID in `part_id`
+Each alarm can be in one of two states:
 
-If the read operation fails or the returned part ID does not match the expected value, the sensor may be disconnected or unresponsive.
+| State | Description |
+| :--- | :--- |
+| `STATE_INACTIVE` | The alarm condition is not present. |
+| `STATE_ACTIVE` | The alarm condition is present. |
 
+For example, if the measured SpO₂ falls below 85%, the SpO₂ Low alarm becomes active. Once the measured SpO₂ returns to 85% or above, the alarm becomes inactive.
 
-**Your task:**
-
-Using the provided `is_sensor_connected()` function, complete the sensor disconnection section of `update_alarm_states()`.
-
-## 2. Send Alarms to the UI
+## Storing Sensor Data
 
 Navigate to `src/alarm-manager/main.c`.
 
-The alarm information is stored in a structure called `AlarmMessage_t`, which contains the message code `EVENT_ALARM` and an array of alarms.
+In Activity 1, we printed incoming sensor data to the terminal. To detect alarm conditions, the Alarm Manager needs to store sensor data as it is received. We have provided a structure called `Alarm_Parameters_t` to store this information.
 
-Unlike pulses, synchronous messages can carry larger data structures. Since `AlarmMessage_t` exceeds the payload capacity of a pulse, we use `MsgSend()` to transfer the complete alarm information to the UI.
+An instance of this structure called `params` has already been created for you.
 
-In QNX, you can send synchronous messages using:
+|  | Value |
+| :--- | :--- |
+| `params.heartRate` | Most recent heart rate measurement. |
+| `params.spo2` | Most recent SpO₂ measurement. |
+| `params.ir` | Most recent IR measurement. |
 
-```c
+
+For example, when a heart rate pulse is received, we can store its value using:
+
+```C
+params.heartRate = pulse_msg.value.sival_int;
+```
+
+This updates the stored heart rate data whenever a new heart rate pulse is received.
+
+#### You will: 
+
+1. Locate `TODO 7` inside the `EVENT_SPO2` case of the main event loop. Using the heart rate implementation as a reference, store the received SpO₂ measurement in `params`.
+2. Locate `TODO 8` inside the `EVENT_IR` case of the main event loop. Using the same approach as above, store the received IR measurement in `params`.
+
+## Detecting Alarm Conditions
+
+Open `src/alarm-manager/alarm_manager.c`.
+
+Inside this file, you will find the function `update_alarm_states()`, which evaluates the most recent sensor measurements and updates the alarm states.
+
+We have provided a helper function called `set_alarm_state()`.
+
+```C
+set_alarm_state(alarm_id, condition);
+```
+
+| Parameter | Purpose |
+| :--- | :--- |
+| `alarm_id` | Identifies which alarm to update. |
+| `condition` | A Boolean expression that determines whether the alarm should be active. |
+
+If the condition is true, the alarm becomes active. If the condition is false, the alarm becomes inactive. The function returns true if the alarm changes state and false otherwise.
+
+### Loss of Pulse
+
+For this workshop, we use a simplified approach that checks whether a finger is still detected but both heart rate and SpO₂ measurements are invalid for consecutive measurement updates. This has already been implemented for you and can be used as a reference when implementing the remaining alarms.
+
+```C
+bool no_pulse = is_pulse_missing(params);
+is_updated |= set_alarm_state(ALARM_LOSS_PULSE, no_pulse);
+```
+
+The variable `is_updated` keeps track of whether any alarm has changed state.
+
+### Low SpO₂
+
+For this workshop, the SpO₂ Low alarm should activate whenever a valid SpO₂ measurement falls below 85%.
+
+The lower limit has already been defined for you:
+```C
+#define SPO2_LO_LIMIT 85
+```
+
+#### You will:
+
+Locate `TODO 9` inside `update_alarm_states()`:
+```C
+if(params->spo2 != INVALID_READING) {
+  // TODO 9: Detect low SpO2
+  bool spo2_condition = false;
+        
+  is_updated |= set_alarm_state(ALARM_SPO2_LOW, spo2_condition);
+}
+```
+Replace false with a Boolean expression that checks whether the SpO₂ measurement is below `SPO2_LO_LIMIT`. The remaining code will automatically activate or clear the alarm based on your condition.
+
+**Hint:** 
+- The `->` operator accesses a member of a structure through a pointer. For example, `params->spo2` gives you the stored SpO₂ measurement.
+
+### Heart Rate Limits
+
+The upper and lower limit has already been defined for you:
+```C
+#define BPM_HI_LIMIT 170
+#define BPM_LO_LIMIT 40
+```
+
+#### You will:
+
+Locate `TODO 10` inside `update_alarm_states()` and replace both false values with the appropriate Boolean expressions.
+
+**Hint:**
+- Use your low SpO₂ implementation as a reference.
+
+### Sensor Disconnection
+
+Unlike the previous alarms, sensor disconnection is a technical alarm rather than a physiological alarm.
+
+The MAX30102 communicates with the Raspberry Pi using I²C. We can check whether the sensor is responding by attempting to read its part ID register. 
+
+We have provided a function called `is_sensor_connected()` that performs this check.
+
+#### You will:
+
+Locate `TODO 11` inside `update_alarm_states()` and replace false with a condition that uses `is_sensor_connected()` to detect whether the sensor is disconnected.
+
+**Hint:** 
+- The ! operator reverses a Boolean value.
+
+---
+
+## Checkpoint: Test Your Alarm Conditions
+
+Before sending alarms to the UI, let's verify that the Alarm Manager can detect alarm conditions.
+
+### Add debug messages
+The `update_alarm_states()` function is already called from `main.c`, so you can use it to test your implementation.
+
+Inside `update_alarm_states()`, add temporary `printf()` statements to display when alarm conditions are detected. For example:
+```C
+printf("SpO2 Low Alarm Active\n");
+printf("Pulse Loss Alarm Active\n");
+```
+
+### Test an Alarm
+
+Temporarily change the SpO₂ lower limit:
+```C
+#define SPO2_LO_LIMIT 101
+```
+
+Compile, deploy, and run your updated programs using the same steps as Activity 1.
+
+Place your fingertip on the MAX30102 sensor and observe the terminal output. Your temporary debug messages should appear when the corresponding alarm conditions are detected.
+
+You can use a similar approach to test the heart rate alarms by temporarily adjusting their thresholds.
+
+> **Note:** 
+> Always restore the original alarm thresholds after testing.
+
+> **Note:** 
+> These printf() statements are intended only for testing and debugging. You can remove them after verifying that your alarm detection logic is working correctly.
+
+### Stop Your Programs
+
+Press `Ctrl + C` and then run:
+
+```C
+slay ui_monitor alarm-manager pulse-oximeter
+```
+
+---
+
+## Sending Alarms to the UI
+
+Navigate to `src/alarm-manager/main.c` 
+
+The Alarm Manager can now detect alarm conditions. However, the user should not need to look at the terminal to determine whether an alarm is active.
+
+We will establish communication between the Alarm Manager and the UI so that alarms can be displayed directly on the screen.
+
+### Synchronous Messaging
+
+In Activity 1, we used pulses to send individual sensor measurements.
+
+Synchronous message passing is the primary form of IPC in QNX. Unlike pulses, synchronous messages block the sending thread until the receiving thread calls `MsgReceive()`, processes the message, and sends a reply using `MsgReply()`. Synchronous messages can also be used to transfer larger or more complex data structures than pulses.
+
+In synchronous messaging:
+
+1. The client sends a message using `MsgSend()`.
+2. The server receives the message using `MsgReceive()`.
+3. The server responds using `MsgReply()`.
+4. The sending thread can continue execution once the reply is received.
+
+For this part of the activity, the Alarm Manager acts as the client and the UI acts as the server. The code for receiving and displaying alarm information in the UI has already been provided.
+
+### Alarm Messages
+
+We have provided a structure called `AlarmMessage_t` that contains the alarm information we want to send. Additionally, there is a provided a function called `get_alarms()` that fills this structure with the current alarm information.
+
+In QNX, a synchronous message can be sent using:
+```C
 TestMessage_t msg;
 int status = MsgSend(coid, &msg, sizeof(msg), NULL, 0);
 ```
 
-**This code:**
-- Sends a message to the server using the connection ID (`coid`).
-- Blocks the calling thread until the server replies or an error occurs.
-- Returns the status value provided by `MsgReply()`, or `-1` if the message transaction fails.
+| Parameter | Purpose |
+| :--- | :--- |
+| `coid` | Connection ID of the receiving process. |
+| `&msg` | Address of the message being sent. |
+| `sizeof(msg)` | Size of the message in bytes. |
+| `NULL` | No reply data needs to be stored. |
+| `0` | Size of the reply buffer. |
 
-**Your task:**
+The sending thread still waits for a reply, even when no reply data is required.
 
-Send the alarm information to the UI from `main.c` using `AlarmMessage_t alarm_msg`.
+#### You will:
 
-## 3. Test Your Code
+Locate `TODO 12` in the section of the main event loop that sends updated alarm information and use `MsgSend()` to send `alarm_msg` to the UI.
 
-Compile and deploy your updated code to the Raspberry Pi.
-
-Start the programs and place your fingertip on the MAX30102 sensor.
-
-Test the alarm conditions using simulated measurements or by temporarily adjusting the alarm thresholds.
-
-Verify that:
-
-- The appropriate alarms appear on the UI when their conditions are met.
-- The alarms are cleared when their conditions are resolved.
-- Sensor measurements continue to update on the UI.
-
-Remember to restore the original alarm thresholds after testing.
+**Hint:** 
+- The connection to the UI has already been created. Its connection ID is stored in `ui_coid`.
 
 ---
 
-You have now successfully implemented alarm detection and synchronous communication between the Alarm Manager and the UI!
+## Checkpoint: Test Synchronous Communication
+
+Compile, deploy, and run your programs using the same steps as Activity 1.
+
+If your implementation is successful:
+
+- The UI should continue displaying sensor measurements.
+- The Alarm Manager should detect alarm conditions.
+- Active alarms should appear on the UI.
+
+Temporarily adjust an alarm threshold as you did in Checkpoint 1 and verify that the corresponding alarm appears on the screen.
+
+Restore the original threshold once you have finished testing.
+
+### Stop Your Programs
+
+Press `Ctrl + C` and then run:
+
+```bash
+slay ui_monitor alarm-manager pulse-oximeter
+```
+---
+
+## Challenge (Optional)
+
+Our alarm conditions use fixed thresholds.
+
+In practice, measurements may fluctuate around a threshold, causing an alarm to repeatedly activate and clear.
+
+How could you modify the alarm detection logic to prevent this?
+
+---
+
+Congratulations!
+
+You have successfully implemented alarm conditions and established communication between all three processes in the pulse oximeter system!
+
+---
 
 <div>
   <b>Back:</b> <a href="./activity-01.md">Activity 1: Pulse-Based Communication</a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <b><a href="../README.md">Top</a></b>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <b>Next:</b> <a href="./activity-03.md">Activity 3: Introduction to QPLMS</a>
 </div>

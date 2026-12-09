@@ -18,7 +18,8 @@ Please create and login to your myQNX account here: https://www.qnx.com/account/
 
 ![login-create-account.png](./assets/login-create-account.png)
 
-**Note:** It may take up to 5 minutes to receive your account's confirmation code, so don't worry if it doesn't arrive immediately.
+> **Note:** 
+> It may take up to 5 minutes to receive your account's confirmation code, so don't worry if it doesn't arrive immediately.
 
 
 
@@ -70,7 +71,7 @@ Open the `Active Installation` dropdown and add a new installation.
 ![software-center-installation.png](./assets/software-center-installation.png)
 
 ### 4.3. Download QNX SDP 8.0
-- Select the <code>QNX Software Development Platform 8.0 (12)</code> option in the <code>Available Packages</code>
+- Select the <code>QNX Software Development Platform 8.0</code> option in the <code>Available Packages</code>
 
 ![sdp-package.png](./assets/sdp-package.png)
 

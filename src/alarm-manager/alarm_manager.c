@@ -66,22 +66,32 @@ static bool set_alarm_state(Alarm_Id_t id, bool condition) {
 
 // Check whether a pulse can be detected
 static bool is_pulse_missing(const Alarm_Parameters_t *params) {
+    static uint8_t invalid_count = 0;
 
-    // TODO: Determine whether a finger is present
+    // Reset counter if no finger is detected
+    if (params == NULL || params->ir <= IR_THRESHOLD) {
+        invalid_count = 0;
+        return false;
+    }
 
-    // TODO: Determine whether a pulse is being detected
+    // Invalid readings
+    if (params->heartRate == INVALID_READING && params->spo2 == INVALID_READING) {
+        if (invalid_count <= PULSE_LOSS_MAX_INVALID_COUNT) {
+            invalid_count++;
+        }
+    } else {
+        invalid_count = 0;
+    }
 
-    return false;
+    return (invalid_count > PULSE_LOSS_MAX_INVALID_COUNT);
 }
 
 // Check whether the MAX30102 is connected
-bool is_sensor_connected(void) {
+bool is_sensor_connected() {
     uint8_t part_id = 0;
-
     int resp = smbus_read_byte_data(
         BUS,
-        MAX30102_IIC_ADDRESS,
-        MAX30102_PARTID,
+        MAX30102_IIC_ADDRESS, MAX30102_PARTID,
         &part_id
     );
 
@@ -90,38 +100,46 @@ bool is_sensor_connected(void) {
     return part_id == MAX30102_EXPECTED_PARTID;
 }
 
-// Check whether a measurement has timed out
-static bool is_timed_out(struct timespec last_time) {
-    struct timespec current_time;
-    clock_gettime(CLOCK_MONOTONIC, &current_time);
-
-    int64_t elapsed_us =
-        ((int64_t)current_time.tv_sec - last_time.tv_sec) * 1000000LL +
-        ((int64_t)current_time.tv_nsec - last_time.tv_nsec) / 1000LL;
-
-    return elapsed_us >= TIMEOUT_US;
-}
-
 // Evaluate all alarm conditions
 // Returns true if any alarm state has changed
 bool update_alarm_states(Alarm_Parameters_t *params) {
-    bool is_updated = false;
+    bool is_updated = false; 
 
-    // TODO: Loss of pulse alarm
+    // Loss of pulse
+    bool no_pulse = is_pulse_missing(params);
+    is_updated |= set_alarm_state(ALARM_LOSS_PULSE, no_pulse);
 
-    // TODO: Low SpO2 alarm
+    // SPO2 
+    if(params->spo2 != INVALID_READING) {
+        // TODO 9: Detect low SpO2
+        bool spo2_condition = false;
 
-    // TODO: Low heart rate alarm
+        is_updated |= set_alarm_state(ALARM_SPO2_LOW, spo2_condition);
+    }
 
-    // TODO: High heart rate alarm
+    // Heart rate 
+    if(params->heartRate != INVALID_READING) {
+        // TODO 10: Detect low and high heart rate
+        bool bpm_lo_condition = false; 
+        bool bpm_hi_condition = false; 
 
-    // TODO: Sensor disconnected alarm
+        is_updated |= set_alarm_state(ALARM_BPM_LOW, bpm_lo_condition);
+        is_updated |= set_alarm_state(ALARM_BPM_HIGH, bpm_hi_condition);
+    }
+    
+    // Sensor disconnected
+    // TODO 11: Detect sensor disconnection
+    bool sensor_off = false;
+    is_updated |= set_alarm_state(ALARM_SENSOR_OFF, sensor_off);
 
-    return is_updated;
+    return is_updated; 
 }
 
 // Package the current alarm states into an IPC message
 void get_alarms(AlarmMessage_t *msg) {
     msg->code = EVENT_ALARM;
     memcpy(msg->alarms, alarms, sizeof(msg->alarms));
+
+    // TODO 12: Send alarms to the UI
+    
 }

@@ -1,132 +1,101 @@
 # Activity 3: Introduction to QPLMS
 
-## QPLMS (QNX Process Launch and Monitor Service)
+In the previous activities, you created communication between the Pulse Oximeter, Alarm Manager, and User Interface (UI).
 
-Earlier, we talked about how QNX uses a microkernel architecture, where only essential functions run inside the kernel and many operating system services run as independent processes.
+But what happens if one of these processes unexpectedly stops running?
 
-This architecture helps isolate software failures, allowing individual processes to be restarted without restarting the entire operating system. This is particularly important in medical devices.
+In this activity, you will explore process failures and configure QNX to automatically recover failed processes.
 
-One way to manage process recovery in QNX is through QPLMS (QNX Process Launch and Monitor Service). QPLMS is a safety-certified service designed to launch, monitor and recover processes in safety-critical and high-availability systems.
+## What You'll Learn in This Activity
 
-In this activity, you will use QPLMS to automatically launch the three processes in our pulse oximeter system and recover them if they terminate unexpectedly.
+- How to automatically launch and monitor processes using QPLMS.
+- How to define dependencies between processes.
+- How to configure and test automatic process recovery.
 
-## 1. Write the Configuration File
+---
 
-Open `workshop.cfg`.
+## What Happens When a Process Fails?
 
-QPLMS uses a configuration file to define which processes to launch, their dependencies and how they should recover from failures.
+Recall from Activity 1 that our pulse oximeter system is divided into three independent processes.
 
-### 1.1. Create Components
+Separating functionalities into independent processes helps isolate software failures. However, we still need a way to detect when a process fails and recover it.
 
-In QPLMS, each service you want to start and monitor is defined as a component. For this workshop, each of our three processes will be represented by its own component.
+As a small experiement, let's see what happens when one of our processes unexpectedly terminates.
 
+1. Compile, deploy, and run your programs using the same steps as Activity 1 and Activity 2.
+2. Place your fingertip on the MAX30102 sensor and verify that the system is working.
+3. Now, simulate a process failure by forcibly terminating the UI:
 
-A component is defined using the following syntax:
-
-```
-component "process-A" {
-
-}
-
-component "process-B" {
-
-}
-
-component "process-C" {
-
-}
+```bash
+slay -s SIGKILL ui_monitor
 ```
 
-**Your task:**
+Observe what happens to the system.
 
-Create a component for each of the three processes in our project:
+You can view the remaining processes using:
 
-- `ui`
-- `alarm-manager`
-- `pulse-oximeter`
-
-**Note:**
-
-Since the Alarm Manager communicates with the UI, add the following dependency inside the `alarm-manager` component:
-
-```
-depend = ["ui:session"]
+```bash
+pidin ar
 ```
 
-Since the Pulse Oximeter sends measurements to both the UI and the Alarm Manager, add the following dependencies inside the `pulse-oximeter` component:
+Stop the remaining workshop processes:
 
+```bash
+slay alarm-manager pulse-oximeter
 ```
-depend = ["ui:session", "alarm-manager:session"]
-```
 
-These dependencies ensure that the prerequisite components are started first. Session dependencies also allow QPLMS to restart dependent components when a prerequisite component is restarted, enabling them to re-establish their IPC connections.
-### 1.2. Create Main Tasks
+---
 
-The main task defines how a process is launched.
+## QNX Process Launch and Monitor Service (QPLMS)
 
-It has the following properties: 
+QPLMS is a safety-certified service provided by QNX to manage launching, monitoring and recovering processes.
 
+For our system, QPLMS will be responsible for:
 
-| Property | Description |
-| :--- | :--- |
-| `command` | Path to the executable. |
-| `cwd` | Working directory of the process. |
-| `stdout` | Destination for standard output. |
-| `stderr` | Destination for standard error. |
-| `priority` | Scheduling priority of the process (optional). |
-| `exec()` | Launches the program using the specified settings. |
+- Launching the three processes.
+- Managing dependencies between the processes.
+- Monitoring processes for unexpected termination.
+- Attempting to recover failed processes.
 
+QPLMS uses a configuration file to determine how these tasks should be performed rather than manually launching each process and restarting it when it fails.
 
-For example, the UI component can be configured as:
+---
 
-```
+## Configuring QPLMS
+
+Open `workshop.cfg` in the project directory.
+
+### Components
+
+In QPLMS, each application or service that we want to manage is represented by a **component**.
+
+We have already defined three components for our pulse oximeter system:
+
+```text
 component "ui" {
-    task "main" {
-        command = "/home/qnxuser/workshop-ui/ui_monitor"
-        cwd = "/home/qnxuser/workshop-ui"
 
-        stdout = "/tmp/ui_stdout.log:a"
-        stderr = "/tmp/ui_stderr.log:a"
+}
 
-        exec()
-    }
+component "alarm-manager" {
+
+}
+
+component "pulse-oximeter" {
+
 }
 ```
-The `:a` suffix appends new output to the log file instead of overwriting its existing contents.
 
-**Your task:**
+Inside each component, we can specify how it should be launched and what should happen if it fails.
 
-Using the UI component as a reference, create a main task for the Alarm Manager and Pulse Oximeter.
+### Main Tasks
 
-**Note:**
+A main task defines how QPLMS launches and monitors a process.
 
-The executable paths are:
+The main task for the UI has already been completed for you:
 
-- `ui`: /home/qnxuser/workshop-ui/ui_monitor
-- `alarm-manager`: /home/qnxuser/alarm-manager
-- `pulse-oximeter`: /home/qnxuser/pulse-oximeter
-
-For the Alarm Manager and Pulse Oximeter, use `/home/qnxuser` as the working directory.
-
-Use separate log files for each process:
-
-| Component | Standard Output | Standard Error |
-| :--- | :--- | :--- |
-| `alarm-manager` | `/tmp/alarm_stdout.log:a` | `/tmp/alarm_stderr.log:a` |
-| `pulse-oximeter` | `/tmp/pulse_stdout.log:a` | `/tmp/pulse_stderr.log:a` |
-
-### 1.3. Define the Start Sequence
-
-The `start_sequence` property defines which tasks are executed, and in what order, when a component starts.
-
-```
-start_sequence = ["main"]
-```
-
-For example, the UI component can be configured as:
-
-```
+```text
 component "ui" {
+
     task "main" {
         command = "/home/qnxuser/workshop-ui/ui_monitor"
         cwd = "/home/qnxuser/workshop-ui"
@@ -141,218 +110,204 @@ component "ui" {
 }
 ```
 
-**Your task:**
+| Property | Purpose |
+| :--- | :--- |
+| `command` | Path to the executable being launched. |
+| `cwd` | Working directory of the process. |
+| `stdout` | File containing the program's output. |
+| `stderr` | File containing error messages. |
+| `exec()` | Launches the executable using the specified settings. |
+| `start_sequence` | Specifies which tasks to execute when the component starts. |
 
-Add a start sequence to each component.
+#### You will:
 
+Use the UI configuration as a reference for the remaining two components:
 
-## 2. Test Your Configuration File
+1. Configure the Alarm Manager
 
-Save your updated `workshop.cfg` file.
+Locate **TODO 1** inside the `alarm-manager` component and complete the `command` and `cwd` properties using the following information:
 
-### 2.1. Deploy the Configuration File
+| Property | Path |
+| :--- | :--- |
+| Executable | `/home/qnxuser/alarm-manager` |
+| Working directory | `/home/qnxuser` |
 
-Open a terminal on your computer and navigate to the workshop project directory.
+2. Configure the Pulse Oximeter
 
-Transfer the configuration file to the Raspberry Pi using:
+Locate **TODO 2** inside the `pulse-oximeter` component.
 
-```bash
-scp workshop.cfg qnxuser@<PI_IP>:/home/qnxuser/
+Using the Alarm Manager configuration as a reference, configure the main task for the Pulse Oximeter.
+
+| Property | Path |
+| :--- | :--- |
+| Executable | `/home/qnxuser/pulse-oximeter` |
+| Working directory | `/home/qnxuser` |
+
+### Process Dependencies
+
+Recall that the Pulse Oximeter communicates with both the UI and the Alarm Manager. The Alarm Manager also communicates with the UI. These relationships can be represented in QPLMS using **dependencies**.
+
+A dependency tells QPLMS that one component relies on another component.
+
+For example, if `process-B` depends on `process-A`, we can write:
+
+```text
+component "process-B" {
+
+    depend = ["process-A:session"]
+
+}
 ```
 
-Replace `<PI_IP>` with the IP address of your Raspberry Pi.
+This tells QPLMS to start `process-A` before starting `process-B`.
 
-### 2.2. Stop Previously Running Processes
+#### You will
 
-Connect to the Raspberry Pi through SSH.
+Locate **TODO 3** inside the `alarm-manager` component and add a session dependency on the `ui` component.
 
-Follow the instructions in [SSH Setup](./ssh-setup.md) to connect to your Raspberry Pi.
+---
 
-Check whether any workshop processes are already running:
+## Checkpoint: Test Automatic Process Launching
 
-```bash
-pidin ar
-```
+Make sure all previously launched workshop processes have been stopped.
 
-If you manually launched the workshop processes in the previous activity, stop them using:
+Deploy your updated configuration file using your **Development Terminal**.
 
-If QPLMS is already running, stop it by following the instructions in [Section 5](#5-stop-the-system) before launching a new instance.
+You have only modified the configuration file so you do not need to recompile your C code.
 
-```bash
-slay -s SIGTERM ui_monitor alarm-manager pulse-oximeter
-```
-
-If any of these processes are still running, terminate the remaining workshop processes before continuing.
-
-### 2.3. Launch QPLMS
-
-In your Raspberry Pi terminal, run:
+Switch to your **Raspberry Pi Terminal** and run:
 
 ```bash
 plms -s all /home/qnxuser/workshop.cfg &
 ```
 
-The `&` runs QPLMS in the background so that you can continue using the terminal.
+> **Note:**
+> The `-s all` option instructs QPLMS to start all configured components.
 
-Check that all three workshop processes are running:
 
-```bash
-pidin ar
-```
+If the configuration file is correct, you should see
 
-Place your fingertip on the MAX30102 sensor. You should see your heart rate and SpO₂ measurements displayed on the UI.
+- The UI should appear on the monitor.
+- The Pulse Oximeter should begin collecting sensor measurements.
+- The Alarm Manager should begin monitoring measurements.
 
-### 2.4. Check the Log Files
+You no longer need to launch each process manually!
 
-Since QPLMS redirects standard output and standard error to log files, you can inspect each process using the following commands.
+### Stop Your System
 
-**User Interface:**
-
-```bash
-cat /tmp/ui_stdout.log
-cat /tmp/ui_stderr.log
-```
-
-**Alarm Manager:**
+Before continuing, stop the workshop's QPLMS instance and any remaining workshop processes:
 
 ```bash
-cat /tmp/alarm_stdout.log
-cat /tmp/alarm_stderr.log
+slay -s SIGKILL plms ui_monitor alarm-manager pulse-oximeter
 ```
 
-**Pulse Oximeter:**
+---
 
-```bash
-cat /tmp/pulse_stdout.log
-cat /tmp/pulse_stderr.log
-```
+## Automatic Process Recovery
 
-Stop the system by following the instructions in [Section 5](#5-stop-the-system) before proceeding to the next section.
+QPLMS can launch our processes, but we also need to specify what it should do when a process unexpectedly terminates.
 
-## 3. Automatic Recovery
-
-A recovery task defines what QPLMS should do when a monitored process terminates unexpectedly.
+A **recovery task** defines how QPLMS should respond to a process failure.
 
 For example:
 
-```
+```text
 task "recovery" {
-        repair = "RESTART"
-        max_tries = 5
-        wait_time = 500
-    }
+    repair = "RESTART"
+    max_tries = 5
+    wait_time = 500
+}
 ```
 
-The following recovery actions are relevant to this workshop:
+| Property | Purpose |
+| :--- | :--- |
+| `repair` | Specifies the recovery action. |
+| `max_tries` | Maximum number of recovery attempts. |
+| `wait_time` | Time to wait before restarting, in milliseconds. |
+
+Some of the available recovery actions are:
 
 | Recovery Action | Description |
 | :--- | :--- |
-| NONE | Performs no recovery action. |
-| STOP | Stops the component and its session-dependent components. |
-| RESTART | Restarts the component and its session-dependent components. |
-| FAULT | Places the failed component in a fault state. |
+| `NONE` | Does not attempt recovery. |
+| `STOP` | Stops the failed component and its session-dependent components. |
+| `RESTART` | Attempts to restart the failed component and its session-dependent components. |
+| `FAULT` | Places the failed component in a fault state. |
 
-When using `RESTART`:
-- `max_tries`: The maximum number of recovery attempts before the component enters a fault state.
-- `wait_time`: The time to wait before restarting the component (in milliseconds).
+For this workshop, we want QPLMS to automatically attempt to restart failed processes.
 
-**Your task:**
+### You will
 
-Add a recovery task to all three components so that QPLMS automatically attempts to recover them when they terminate unexpectedly.
+Use the UI configuration as a reference for the remaining two components:
 
-**Note:** Define the recovery task inside each component. Do not include it in the `start_sequence`.
+1. Locate **TODO 5** inside the `alarm-manager` component and add the recovery action so that QPLMS attempts to restart the UI if it unexpectedly terminates.
+2. Repeat for the `pulse-oximeter` component.
 
-## 4. Test Automatic Recovery
+All three components should now be configured to automatically recover from unexpected process termination.
 
-Save and deploy your updated configuration file to the Raspberry Pi by following the instructions in [Section 2.1](#21-deploy-the-configuration-file).
+---
 
-Make sure the previous QPLMS instance and workshop processes have stopped before continuing.
+## Checkpoint: Test Automatic Recovery
 
-Run all remaining commands in this section on the Raspberry Pi through SSH.
+Deploy your updated configuration file using your **Development Terminal**.
 
-Launch QPLMS again:
+Switch to your **Raspberry Pi Terminal** and launch QPLMS again:
 
 ```bash
 plms -s all /home/qnxuser/workshop.cfg &
 ```
 
-Once the system is running, check the process IDs:
+Place your fingertip on the MAX30102 sensor and verify that the system is working.
+
+### Simulate a UI Failure
+
+First, find the UI process and its process ID (PID):
 
 ```bash
-pidin ar
+pidin ar | grep ui_monitor
 ```
 
-Terminate the UI process:
+Record the PID.
+
+Now, simulate the same process failure as before:
 
 ```bash
 slay -s SIGKILL ui_monitor
 ```
 
-Observe the system and verify that:
+Observe what happens to the UI.
 
-- The UI restarts automatically.
-- The session-dependent processes restart.
-- Heart rate and SpO₂ measurements continue to update after recovery.
-- Alarm functionality is restored.
-
-Check the process IDs again:
+After the UI reappears, run:
 
 ```bash
-pidin ar
+pidin ar | grep ui_monitor
 ```
 
-The restarted processes should have new process IDs.
+If your configuration file is correct you should see a different process ID which indicates that a new instance of the UI has been launched.
 
-Repeat the recovery test by terminating the Alarm Manager:
+
+### Stop Your System
+
+Once you have finished testing, run:
 
 ```bash
-slay -s SIGKILL alarm-manager
+slay -s SIGKILL plms ui_monitor alarm-manager pulse-oximeter
 ```
 
-Then test the Pulse Oximeter:
-
-```bash
-slay -s SIGKILL pulse-oximeter
-```
-
-Allow the system to recover completely between each test.
-
-## 5. Stop the System
-
-To shut down the workshop's QPLMS instance, run:
-
-```bash
-plmsctrl shutdown
-```
-
-Check that the workshop processes have stopped:
-
-```bash
-pidin ar
-```
-
-If the shutdown command is unavailable or the system does not stop properly, you can forcibly terminate QPLMS using:
-
-```bash
-slay -s SIGKILL plms
-```
-
-Then terminate any remaining workshop processes:
-
-```bash
-slay -s SIGKILL ui_monitor alarm-manager pulse-oximeter
-```
-
-Only use these commands when no other applications depend on the QPLMS instance. This is a forced cleanup rather than a graceful system shutdown.
+This is a forced cleanup for the workshop environment, not a graceful system shutdown.
 
 ---
 
-You have now successfully configured QPLMS to automatically launch, monitor, and recover the processes in your pulse oximeter system!
+Congratulations!
+
+You have successfully configured QPLMS to automatically launch, monitor and recover the processes in your pulse oximeter system!
+
+---
 
 <div>
   <b>Back:</b> <a href="./activity-02.md">Activity 2: Detecting Alarm Conditions</a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <b><a href="../README.md">Top</a></b>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <b>Next:</b> <a href="./activity-04.md">Activity 4: Digital Signal Processing</a>
 </div>

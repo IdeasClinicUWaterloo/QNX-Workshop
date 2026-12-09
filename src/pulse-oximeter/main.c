@@ -10,7 +10,7 @@
 static int ui_coid = -1;
 static int alarm_coid = -1;
 
-bool connect_ui_channel(void) {
+bool connect_channels(void) {
 
     if (ui_coid == -1) {
         ui_coid = name_open(UI_NAME, 0);
@@ -20,20 +20,17 @@ bool connect_ui_channel(void) {
         }
     }
 
-    return ui_coid != -1;
-}
-
-bool connect_alarm_channel(void) {
-
     if (alarm_coid == -1) {
-        alarm_coid = name_open(ALARM_NAME, 0);
+
+        // TODO 3: Connect to the Alarm Manager
+        alarm_coid = -1;
 
         if (alarm_coid == -1) {
             perror("Alarm Manager name_open");
         }
     }
 
-    return alarm_coid != -1;
+    return ui_coid != -1 && alarm_coid != -1;
 }
 
 
@@ -44,10 +41,11 @@ bool send_pulse(int coid, int code, int32_t value) {
 
 // Send IR and RED sensor samples to the UI
 void onNewSample(uint32_t ir, uint32_t red) {
-    send_pulse(alarm_coid, EVENT_IR, ir);
-
     send_pulse(ui_coid, EVENT_IR, ir);
     send_pulse(ui_coid, EVENT_RED, red);
+
+    // TODO 6: Send IR to the Alarm Manager
+
 }
 
 int main(void) {
@@ -94,11 +92,15 @@ int main(void) {
             &heartRate, &heartRateValid
         );
 
+        // Send heart rate and SPO2 to the UI
         send_pulse(ui_coid, EVENT_HEARTRATE, heartRate);
+
+        // TODO 4: Send heart rate to the Alarm Manager
+
+        // Send SPO2 to the UI
         send_pulse(ui_coid, EVENT_SPO2, SPO2);
-        
-        send_pulse(alarm_coid, EVENT_HEARTRATE, heartRate);
-        send_pulse(alarm_coid, EVENT_SPO2, SPO2);
+
+        // TODO 5: Send SPO2 to the Alarm Manager
 
     }
 }

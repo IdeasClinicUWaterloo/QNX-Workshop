@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <max30102_dsp.h>
 
+// Initializes a single 2nd-order IIR
 void init_iir(IIR_4th_t *iir) {
     iir->xn = 0;
     iir->xn_1 = 0;
@@ -12,13 +13,11 @@ void init_iir(IIR_4th_t *iir) {
     iir->yn_2 = 0;
 }
 
-// TODO: 
+// Compute the filtered output `y` for a 2nd-order IIR section 
 double update_iir(IIR_4th_t *iir, double x) {
-    double y = iir->b0*x
-             + iir->b1*iir->xn_1
-             + iir->b2*iir->xn_2
-             - iir->a1*iir->yn_1
-             - iir->a2*iir->yn_2;
+    // TODO 1: Complete the difference equation
+    double y = iir->b0 * x
+             + iir->b1 * iir->xn_1;
 
     // Update history
     iir->xn_2 = iir->xn_1;
@@ -32,6 +31,7 @@ double update_iir(IIR_4th_t *iir, double x) {
     return y;
 }
 
+// Loads filter coefficients for 4th-order IIR filter
 void init_iir4(IIR_4th_t iir[2]) {
     // Section 1
     iir[0].b0 = 0.002985392180862;
@@ -53,15 +53,20 @@ void init_iir4(IIR_4th_t iir[2]) {
     init_iir(&iir[1]);
 }
 
+// Resets the sample history of both stages in a 4th-order IIR
 void reset_iir4(IIR_4th_t iir[2]) {
     init_iir(&iir[0]);
     init_iir(&iir[1]);
 }
 
-// TODO:
+// Cascades both sections of a 4th-order IIR
 int32_t update_iir4(IIR_4th_t iir[2], int32_t input) {
+
+    // Pass the input through the first filter section
     double y1 = update_iir(&iir[0], (double)input);
-    double y2 = update_iir(&iir[1], y1);
+
+    // TODO 2: Pass y1 through the second filter section
+    double y2 = y1;
 
     return (int32_t)y2;
 }

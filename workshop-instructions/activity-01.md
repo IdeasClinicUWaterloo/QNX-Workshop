@@ -1,184 +1,254 @@
 # Activity 1: Pulse-Based Communication
 
-For this workshop, our pulse oximeter system is divided into three independent process on the Raspberry Pi:
+In this activity, you will set up communication between independent QNX processes by sending sensor readings from the Pulse Oximeter to the Alarm Manager.
 
-- **Pulse Oximeter**: Collects sensor readings from the MAX30102 and calculates BPM and SpO₂.
-- **User Interface (UI)**: Displays sensor readings and active alarms.
-- **Alarm Manager**: Monitors the system and determines whether an alarm should be triggered.
 
-The user interface (UI) and code for the MAX30102 have already been provided. Run the programs and place your fingertip on the MAX30102 sensor. You should see your BPM and SpO2 displayed on the screen.
+## What You'll Learn in This Activity
 
-![BPM and SPO2](./assets/bpm-spo2.png)
-
-## Inter-Process Communication (IPC)
-
-Inter-Process Communication (IPC) allows separate processes to exchange information and work together. This is important in microkernel operating systems like QNX, where many operating system services run as independent processes outside the kernel.
-
-### Synchronous Message Passing
-
-Synchronous messaging (**Send/Receive/Reply**) is the main form of IPC in QNX.
-
-The process sending the message is called the **client** and the process recieving the message is called the **server**. The client sends a message to the server and waits for a reply. The server receives the message, performs the requested task, and sends back a response. The client **cannot** continue execution on the sending thread until a reply is received.
-
-In Activity 2, you will use synchronous messages to send alarms from the Alarm Manager to the UI.
-
-### Pulses
-
-QNX also has non-blocking messaging called pulses. A pulse is a tiny message with a payload that is 72 bits (an 8-bit code and 64 bits of data). 
-
-In this activity, you will use pulses to send sensor readings from the MAX30102 to the alarm manager.
+- Why embedded systems can benefit from being divided into independent processes.
+- How channels and connections are used for inter-process communication in QNX.
+- How to send, receive and interpret pulses between processes.
 
 ---
 
-## 1. Receive Pulses
+## What is a Process?
+A process is an isolated program running in its own protected memory space.
+
+Traditional operating systems place most of their core services into a single monolithic kernel. QNX uses a unique microkernel architecture that moves most services, such as device drivers and file systems, outside the kernel to run as separate processes that communicate through message passing. This architecture ensures that if one component crashes, it can be restarted independently without bringing down the entire system.
+
+Think of a monolithic kernel as one large building containing many services. If a fire breaks out, everything in the room is affected. In QNX, each service lives in its own fireproof house (a process) and communicates with other services by passing notes under the door (message passing). If one house catches fire, the damage is more easily contained.
+
+This project is divided into three independent processes:
+
+| Process | Description |
+| :--- | :--- |
+| Pulse Oximeter | Collects sensor readings from the MAX30102 and calculates BPM and SpO₂. |
+| User Interface (UI) | Displays sensor readings and active alarms. |
+| Alarm Manager | Monitors the system and determines whether an alarm should be triggered. |
+
+## Inter-Process Communication (IPC)
+
+IPC allows separate processes to exchange information. 
+
+### Channels and Connections
+
+A process must create a channel to receive incoming messages. Other processes can create a connection to that channel to send information.
+
+- Server: The process that creates a channel and receives information.
+- Client: The process that connects to the channel and sends information.
+
+For this activity, the Pulse Oximeter will act as the client and the Alarm Manager will act as the server. To create communication between these processes:
+
+1. The Alarm Manager creates a channel.
+2. The Pulse Oximeter connects to the channel.
+3. The Pulse Oximeter sends data through the connection.
+4. The Alarm Manager receives the data.
+
+### Pulses
+
+In this activity, we will use a form of IPC called **pulses**. A pulse is a small, non-blocking message. In our implementation, each pulse contains:
+
+- A code identifying the type of information being sent.
+- An integer value containing the information itself.
+
+For example, a pulse carrying heart rate data might contain:
+| | Value |
+| --- | --- |
+| Code | `EVENT_HEARTRATE` |
+| Value | 75 |
+
+---
+
+## Receiving Pulses
 
 Navigate to `src/alarm-manager/main.c`
 
-### 1.1. Create a channel to receive pulses
+### Create a Channel
 
-To communicate with the alarm manager, the alarm manager must create a channel. The sensor process can then connect to this channel and send messages containing sensor data.
+Before the Pulse Oximeter can send data to the Alarm Manager, the Alarm Manager must create a channel to receive them.
 
-In QNX, a server can register its name using: 
-
+In QNX, a named channel can be created using:
 ```C
 name_attach_t *attach = name_attach(NULL, "server-name", 0);
 ```
 
-This code: 
-- Creates a channel for receiving messages under the name "server-name"
-- Allows clients to find the server easily using its name
+This function creates a channel with the name: "server-name" and returns a pointer containing information about the channel. Other processes can use this name to locate the channel.
 
-If successful, the function returns a pointer to a `name_attach_t` structure containing information about the channel. If it fails, it returns NULL.
+#### You will:
+Locate `TODO 1` inside `init_channel()`. Replace `NULL` with a call to `name_attach()` using the Alarm Manager's channel name.
 
-**Your task:**
+**Hint:** 
+- The Alarm Manager's channel name is already defined in `src/common/workshop_ipc_defs.h`.
 
-1. Complete the `init_channel()` function to create a named channel for the Alarm Manager. 
-2. Call `init_channel()` inside `main()` and store its return value. You will need this value later when receiving pulses.
+### Receive Incoming Pulses
 
-**Note:** 
+Now that the Alarm Manager has a channel, it needs to listen for incoming information.
 
-The alarm manager channel name is already defined in `src/common/workshop_ipc_defs.h`
-
-
-### 1.2. Receive pulses
-
-Once a channel has been created, the alarm manager can wait for incoming pulses using `MsgReceive()`. 
-
-In QNX, pulses can be received using: 
-
+In QNX, we can receive pulses using:
 ```C
 struct _pulse pulse_msg;
 int rcvid = MsgReceive(attach->chid, &pulse_msg, sizeof(pulse_msg), NULL);
 ```
 
-This code: 
-- Waits for a pulse to arrive and stores it in `pulse_msg`
-- Returns a receive ID (`rcvid`) indicating what was received
+| Parameter | Purpose |
+| :--- | :--- |
+| `attach->chid` | ID of the channel receiving information |
+| `pulse_msg` | Stores the received pulse |
+| `rcvid` | Indicates what was received or whether an error occurred |
 
-**Your task:**
+#### You will:
 
-Wait for pulses in the main event loop. 
+Locate `TODO 2` inside the main event loop:
+```C
+// TODO 2: Receive incoming pulses
+int rcvid = -1;
+```
+Replace -1 with a call to `MsgReceive()`. The `pulse_msg` structure has already been declared for you.
 
-### 1.3. Handle Incoming Pulses
+### Handling Incoming Pulses
 
-The value of `rcvid` can be used to determine what was received.
+The return value of `MsgReceive()` indicates what was received:
 
-| rcvid | Meaning |
+| `rcvid` | Meaning |
 | :--- | ---: |
-| 0 | Pulse was recieved |
-| > 0 | A regular message was recieved |
+| 0 | Pulse was received |
+| > 0 | A regular message was received |
 | -1 | An error occurred |
 
-The pulse information can be accessed using:
-
+Once a pulse has been received, its code and integer value can be accessed using:
 ```C
-// The type of pulse
+// The type of information received
 pulse_msg.code
 
 // The value carried by the pulse
 pulse_msg.value.sival_int
 ```
+We have provided a switch statement that uses the pulse code to determine type of data was received and prints its value to the terminal.
 
-You can parse received pulses using the following code:
+For example, when a heart rate pulse is received, the following code executes:
+
 ```C
-if (rcvid == 0) {
-    // Parse data from sensor
-    switch (pulse_msg.code) {
-
-        case EVENT_A:
-            int value_a = pulse_msg.value.sival_int;
-            printf("Received value A: %d\n", value_a);
-
-            break;
-
-        case EVENT_B:
-            int value_b = pulse_msg.value.sival_int;
-            printf("Received value B: %d\n", value_b);
-            
-            break;
-
-        default:
-            break;
-    }
-
-} else if (rcvid == -1) {
-    perror("Msg error");
+case EVENT_HEARTRATE:
+    printf("Received BPM: %d\n", pulse_msg.value.sival_int);
     break;
-}
 ```
-**Your task:**
+You do **NOT** need to implement this, it has been provided to help you verify that pulse communication is working correctly.
 
-Parse incoming pulses in the main event loop and try simply printing these values to the console.
+---
 
-**Note:** 
+## Sending Pulses
 
-The different type of pulse events for this workshop is already defined in `src/common/workshop_ipc_defs.h`
+Navigate to `src/pulse-oximeter/main.c`.
 
-## 2. Send Pulses
+The Pulse Oximeter already communicates with the UI using pulses. You will use this existing implementation as a reference to communicate with the Alarm Manager.
 
-Navigate to `src/pulse-oximeter/main.c`
-
-### 2.1. Connect to the Alarm Manager
-
-In QNX, a client can connect to a named server using:
+### Connect to the Alarm Manager
+Before a client can send information to a named channel, it must establish a connection using name_open().
 ```C
 name_open("server-name", 0);
 ```
+This function locates a named channel and returns a connection ID (coid) that can be used to send information.
+If the function fails, it returns -1.
 
-This code: 
-- Finds the server by name 
-- Returns a connection ID (coid) which can be used to send messages and pulses
+#### You will:
 
-**Your task:**
+Locate `TODO 3` inside `connect_channels()`. Replace -1 with a call to `name_open()` using the Alarm Manager's channel name.
 
-Using `connect_ui_channel()` as a reference, complete `connect_alarm_channel()` to establish a connection to the Alarm Manager.
+**Hint:** 
+- Use the existing code for the UI channel as a reference.
 
-### 2.2. Send sensor measurements
+### Send Sensor Measurements
 
-The Pulse Oximeter already sends sensor measurements to the UI using the provided `send_pulse()` function:
+In QNX, a pulse can be sent using:
+```C
+MsgSendPulse(coid, -1, code, value);
+```
 
+| Parameter | Purpose |
+| :--- | :--- |
+| `coid` | ID of the connection we are sending information to |
+| `-1` | Use the sending thread's priority |
+| `code` | Identify the type of information |
+| `value` | Integer value being sent |
+
+For this workshop, we have already provided a helper function called `send_pulse()`.
+
+For example, the Pulse Oximeter sends heart rate readings to the UI using:
 ```C
 send_pulse(ui_coid, EVENT_HEARTRATE, heartRate);
 ```
 
-**Your task:**
+#### You will: 
 
-Using the existing UI communication code as a reference:
+Locate `TODO 4` inside the main event loop:
+```C
+// Send heart rate to the UI
+send_pulse(ui_coid, EVENT_HEARTRATE, heartRate);
 
-1. Send the IR measurement to the Alarm Manager inside `onNewSample()`.
-2. Send the heart rate and SpO₂ measurements to the Alarm Manager inside the main event loop.
+// TODO 4: Send heart rate to the Alarm Manager
+```
 
-## 3. Test Your Code
+Using the existing code as a reference, send the same heart rate to the Alarm Manager.
 
-Compile and deploy your updated code to the Raspberry Pi.
+**Hint:** 
+- Only the destination of the pulse needs to change.
 
-Start the programs and place your fingertip on the MAX30102 sensor.
 
-If your implementation is successful, the Alarm Manager should print the received heart rate, SpO₂ and IR measurements to the terminal.
+> **Note:** 
+> The Pulse Oximeter should continue sending data to the UI as before.
 
 ---
 
-You have now successfully established communication between two independent processes using QNX pulses!
+## Checkpoint: Test Pulse Communication
+
+Compile and deploy your updated code using your **Development Terminal**.
+
+Switch to your **Raspberry Pi Terminal**.
+
+Start the UI:
+```bash
+(cd workshop-ui && ./ui_monitor) &
+```
+Start the Alarm Manager:
+```bash
+./alarm-manager &
+```
+Finally, start the Pulse Oximeter:
+```bash
+./pulse-oximeter
+```
+
+Place your fingertip on the MAX30102 sensor and hold it still. The UI should continue displaying sensor readings, and the Alarm Manager should print heart rate data to the terminal.
+
+For example:
+```
+Received BPM: 75
+```
+
+### Stop Your Programs
+
+Press `Ctrl + C` and then run:
+```bash
+slay ui_monitor alarm-manager pulse-oximeter
+```
+---
+
+## Extend Your Implementation
+
+Now that you can send heart rate data to the Alarm Manager, you can use the same approach to send other sensor readings.
+
+Open `src/pulse-oximeter/main.c`.
+
+1.  Locate `TODO 5` inside the main event loop and send SpO₂ readings to the Alarm Manager.
+2.  Locate `TODO 6` inside `onNewSample()` and send infrared (IR) readings to the Alarm Manager.
+
+---
+
+Congratulations!
+
+You have successfully established communication between independent processes using QNX pulses!
+
+---
 
 <div>
   <b>Back:</b> <a href="./set-up-project.md">Set Up Your Project</a>

@@ -24,9 +24,8 @@ Build the following circuit using the Raspberry Pi and MAX30102 sensor. Please m
   <img src="./assets/circuit-diagram.png" alt="circuit-diagram.png" width="50%">
 </p>
 
-**Note:** 
-
-Refer to the [Raspberry Pi GPIO pinout diagram](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#:~:text=Raspberry%20Pi%20pinout%20diagram) if you need to verify any pin connections.
+>**Note:** 
+> Refer to the [Raspberry Pi GPIO pinout diagram](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#:~:text=Raspberry%20Pi%20pinout%20diagram) if you need to verify any pin connections.
 
 ### Connect the Monitor
 
@@ -104,9 +103,8 @@ If this is your first time connecting to the Raspberry Pi, you may be asked to c
 
 When prompted, enter the password provided by the workshop staff.
 
-**Note:**
-
-No characters will appear on the screen while you type your password. This is normal.
+>**Note:**
+> No characters will appear on the screen while you type your password. This is normal.
 
 #### Switch to Root User
 For this workshop, root privileges are required to access certain hardware interfaces, such as I²C.
@@ -202,9 +200,8 @@ You should see the UI displaying your infrared (IR) and red light readings from 
 
 ![BPM and SPO2](./assets/bpm-spo2.png)
 
-**Note:**
-
-You may notice that the readings may randomly fluctuate or become inaccurate. We will explore some of these problems during the workshop.
+> **Note:**
+> You may notice that the readings may randomly fluctuate or become inaccurate. We will explore some of these problems during the workshop.
 
 ## Stop Your Programs
 
@@ -229,9 +226,8 @@ Throughout the workshop, you will repeat the following steps whenever you modify
 | 4. Deploy | Run `deploy.bat` or `deploy.sh`. | Development Terminal |
 | 5. Run | Start the programs. | Raspberry Pi Terminal |
 
-**Note:**
-
-You do not need to reconnect to the Raspberry Pi every time you make a change. Keep both terminals open and switch between them as needed.
+> **Note:**
+> You do not need to reconnect to the Raspberry Pi every time you make a change. Keep both terminals open and switch between them as needed.
 
 ---
 
