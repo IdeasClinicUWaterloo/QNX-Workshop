@@ -21,4 +21,5 @@ scp -O \
    -o MACs=hmac-sha2-256 \
     "$BUILD_DIR/alarm-manager" \
     "$BUILD_DIR/pulse-oximeter" \
+    "workshop.cfg" \
     "$RPI_USER@$RPI_IP_ADDR:/home/qnxuser/"
