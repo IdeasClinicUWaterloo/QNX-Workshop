@@ -121,25 +121,65 @@ Keep this terminal open. This will be your **Raspberry Pi Terminal**.
 
 ### Development Terminal
 
-Open a second terminal on your computer and navigate to this project's directory.
-
-This will be your **Development Terminal**.
+Open a second terminal on your computer. This will be your **Development Terminal**.
 
 1. Open the `.env` file located in this project's directory and replace the value of `RPI_IP_ADDR` with your Raspberry Pi's IP address written on its case.
 
-The file should look like: 
+The file should look like:
 
 ```env
 RPI_IP_ADDR=<your-rpi-ip-address>
 RPI_USER=qnxuser
 BUILD_DIR=build/aarch64le-debug
 ```
-In your Development Terminal, run:
-```bash
+
+#### Windows
+
+Before compiling the project, you must initialize the QNX SDP development environment.
+
+First, navigate to your QNX SDP installation folder:
+
+```powershell
+cd C:\Users\<your-username>\qnx800
+```
+
+Enter Command Prompt from the current terminal:
+
+```powershell
+cmd
+```
+
+You should now see a prompt similar to:
+
+```text
+C:\Users\<your-username>\qnx800>
+```
+
+Initialize the QNX SDP environment:
+
+```cmd
+qnxsdp-env.bat
+```
+
+Verify that the QNX compiler is available:
+
+```cmd
 qcc -V
 ```
 
-If the command is not recognized, ensure that your QNX SDP development environment has been initialized.
+If the command is successful, navigate back to the QNX Workshop project directory in the **same Command Prompt window**:
+
+```cmd
+cd <path-to-QNX-Workshop>
+```
+
+For example:
+
+```cmd
+cd C:\Users\<your-username>\Downloads\QNX-Workshop-main
+```
+
+> **Note:** Keep this Command Prompt open throughout the workshop. The QNX development environment is initialized for this terminal session. If you open a new terminal, you may need to run `qnxsdp-env.bat` again.
 
 ---
 
