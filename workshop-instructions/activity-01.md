@@ -201,24 +201,20 @@ Using the existing code as a reference, send the same heart rate to the Alarm Ma
 
 ## Checkpoint: Test Pulse Communication
 
-Compile and deploy your updated code using your **Development Terminal**.
-
-Switch to your **Raspberry Pi Terminal**.
-
-Start the UI:
+1. Stop any ongoing processes by pressing `Ctrl C` and running:
+ 
 ```bash
-(cd workshop-ui && ./ui_monitor) &
+slay ui_monitor pulse-oximeter alarm-manager
 ```
-Start the Alarm Manager:
+2. Compile and deploy your updated code using your **Development Terminal**.
+
+3. Switch to your **Raspberry Pi Terminal** and run:
+
 ```bash
-./alarm-manager &
-```
-Finally, start the Pulse Oximeter:
-```bash
-./pulse-oximeter
+(cd workshop-ui && ./ui_monitor) & ./pulse-oximeter & ./alarm-manager
 ```
 
-Place your fingertip on the MAX30102 sensor and hold it still. The UI should continue displaying sensor readings, and the Alarm Manager should print heart rate data to the terminal.
+Place your fingertip on the MAX30102 sensor, hold it still, and wait. The UI should continue displaying sensor readings, and the Alarm Manager should print heart rate data to the terminal.
 
 For example:
 ```
