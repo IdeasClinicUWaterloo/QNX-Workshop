@@ -238,6 +238,8 @@ Open `src/pulse-oximeter/main.c`.
 1.  Locate `TODO 5` inside the main event loop and send SpO₂ readings to the Alarm Manager.
 2.  Locate `TODO 6` inside `onNewSample()` and send infrared (IR) readings to the Alarm Manager.
 
+> **Note:**
+> You will notice that IR messages are received much more frequently than heart rate (BPM) and SpO₂ messages. This is because IR readings are raw sensor data, while heart rate and SpO₂ are calculated using a collection of IR and red light readings over time.
 ---
 
 Congratulations!
