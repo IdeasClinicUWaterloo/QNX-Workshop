@@ -107,7 +107,9 @@ int main(void) {
         if(update_alarm_states(&params)) {
             AlarmMessage_t alarm_msg;
             get_alarms(&alarm_msg);
-
+            
+            // TODO 12: Send alarms to the UI
+            
         }
     }
 }
