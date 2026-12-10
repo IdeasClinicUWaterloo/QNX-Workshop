@@ -196,7 +196,7 @@ We will establish communication between the Alarm Manager and the UI so that ala
 
 In Activity 1, we used pulses to send individual sensor measurements.
 
-Synchronous message passing is the primary form of IPC in QNX. Unlike pulses, synchronous messages block the sending thread until the receiving thread calls `MsgReceive()`, processes the message, and sends a reply using `MsgReply()`. Synchronous messages can also be used to transfer larger or more complex data structures than pulses.
+Synchronous message passing is the primary form of IPC in QNX. Unlike pulses, synchronous messages **block** the sending thread until the receiving thread calls `MsgReceive()`, processes the message, and sends a reply using `MsgReply()`. Synchronous messages can also be used to transfer larger or more complex data structures than pulses.
 
 In synchronous messaging:
 
