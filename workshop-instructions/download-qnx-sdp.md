@@ -88,13 +88,18 @@ You should see the package name `qnx800` in the `Active Installation` dropdown i
 
 ![verify.png](./assets/verify.png)
 
+---
 
-<div style="display:flex; justify-content:center; position:relative;">
-  <span style="position:absolute; left:0;">
-    <b>Back:</b> <a href="../README.md">Top</a>
-  </span>
-
-  <span style="position:absolute; right:0;">
-    <b>Next:</b> <a href="./set-up-project.md">Set Up Your Project</a>
-  </span>
-</div>
+<table>
+  <tr>
+    <td width="400" align="left">
+      <b>Back:</b> <a href="../README.md">Introduction</a>
+    </td>
+    <td width="400" align="center">
+      <b><a href="../README.md">Top</a></b>
+    </td>
+    <td width="400" align="right">
+      <b>Next:</b> <a href="./activity-01.md">Activity 1: Pulse-Based Communication</a>
+    </td>
+  </tr>
+</table>
