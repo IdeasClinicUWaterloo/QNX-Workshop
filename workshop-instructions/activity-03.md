@@ -162,21 +162,18 @@ Locate **TODO 3** inside the `alarm-manager` component and add a session depende
 
 ## Checkpoint: Test Automatic Process Launching
 
-Make sure all previously launched workshop processes have been stopped.
-
-Deploy your updated configuration file using your **Development Terminal**.
-
-You have only modified the configuration file so you do not need to recompile your C code.
-
-Switch to your **Raspberry Pi Terminal** and run:
-
+1. Stop all currently running workshop processes by pressing `Ctrl C` and running:
+```bash
+slay ui_monitor pulse-oximeter alarm-manager
+```
+2. Compile, deploy, and run your programs using the same steps as the previous activities.
+3. Switch to your **Raspberry Pi Terminal** and run:
 ```bash
 plms -s all /home/qnxuser/workshop.cfg &
 ```
 
 > **Note:**
 > The `-s all` option instructs QPLMS to start all configured components.
-
 
 If the configuration file is correct, you should see
 
@@ -185,14 +182,6 @@ If the configuration file is correct, you should see
 - The Alarm Manager should begin monitoring measurements.
 
 You no longer need to launch each process manually!
-
-### Stop Your System
-
-Before continuing, stop the workshop's QPLMS instance and any remaining workshop processes:
-
-```bash
-slay -s SIGKILL plms ui_monitor alarm-manager pulse-oximeter
-```
 
 ---
 
