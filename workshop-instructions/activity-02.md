@@ -174,7 +174,7 @@ printf("SpO2 Low Alarm Active\n");
 ```
 6. Compile, deploy, and run your updated programs using the same steps as Activity 1.
 7. Place your fingertip on the MAX30102 sensor and observe the terminal output. Your temporary debug messages should appear when the corresponding alarm conditions are detected.
-8. Repeat this process to test the heart rate alarms by temporarily adjusting their respective thresholds.
+8. Repeat this process to test all the alarms you implemented by temporarily adjusting their respective thresholds. To test the sensor disconnection alarm, carefully disconnect and reconnect the sensor's power wire while the system is running.
 
 > **Note:** 
 > Always restore the original alarm thresholds after testing.
