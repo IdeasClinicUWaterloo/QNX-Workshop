@@ -138,8 +138,5 @@ bool update_alarm_states(Alarm_Parameters_t *params) {
 // Package the current alarm states into an IPC message
 void get_alarms(AlarmMessage_t *msg) {
     msg->code = EVENT_ALARM;
-    memcpy(msg->alarms, alarms, sizeof(msg->alarms));
-
-    // TODO 12: Send alarms to the UI
-    
+    memcpy(msg->alarms, alarms, sizeof(msg->alarms));    
 }
