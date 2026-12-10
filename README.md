@@ -28,9 +28,7 @@ In this workshop, you will develop a simplified pulse oximeter monitoring system
 <table>
   <tr>
     <td width="400" align="left"/>
-    <td width="400" align="center">
-      <b><a href="./README.md">Top</a></b>
-    </td>
+    <td width="400" align="center"/>
     <td width="400" align="right">
       <b>Next:</b> <a href="./workshop-instructions/download-qnx-sdp.md">Download QNX SDP 8.0</a>
     </td>
