@@ -22,3 +22,17 @@ In this workshop, you will develop a simplified pulse oximeter monitoring system
 4. [Activity 2: Detecting Alarm Conditions](./workshop-instructions/activity-02.md)
 5. [Activity 3: Introduction to QPLMS](./workshop-instructions/activity-03.md)
 6. [Activity 4: Digital Signal Processing](./workshop-instructions/activity-04.md)
+
+---
+
+<table>
+  <tr>
+    <td width="400" align="left"/>
+    <td width="400" align="center">
+      <b><a href="./README.md">Top</a></b>
+    </td>
+    <td width="400" align="right">
+      <b>Next:</b> <a href="./workshop-instructions/download-qnx-sdp.md">Download QNX SDP 8.0</a>
+    </td>
+  </tr>
+</table>
