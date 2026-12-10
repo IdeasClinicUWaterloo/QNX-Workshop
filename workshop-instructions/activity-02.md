@@ -256,6 +256,10 @@ Temporarily adjust an alarm threshold as you did in the previous checkpoint and 
 > **Note:** 
 > Always restore the original alarm thresholds after testing.
 
+Below is an example of the UI displaying a high heart rate (BPM) alarm.
+
+![BPM High Alarm](./assets/bpm-alarm.png)
+
 ## Challenge (Optional)
 
 Our alarm conditions use fixed thresholds.
