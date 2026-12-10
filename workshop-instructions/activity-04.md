@@ -188,8 +188,9 @@ slay -s SIGKILL plms ui_monitor alarm-manager pulse-oximeter
 2. Compile, deploy, and run your programs using the same steps as the previous activity.
 3. Place your fingertip on the MAX30102 sensor and hold it still. Allow the filter and measurement calculations to settle. Observe the signal displayed on the UI.
 
+It should look similar to the image below but the exact results will depend on the sensor readings and the amount of movement of your finger.
 
-The exact results will depend on the sensor readings and the amount of movement.
+![Graph of filtered ir and red light signals](./assets/filtered-signals.png)
 
 ### Try:
 
