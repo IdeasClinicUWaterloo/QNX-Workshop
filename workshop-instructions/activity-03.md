@@ -270,10 +270,16 @@ You have successfully configured QPLMS to automatically launch, monitor and reco
 
 ---
 
-<div>
-  <b>Back:</b> <a href="./activity-02.md">Activity 2: Detecting Alarm Conditions</a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <b><a href="../README.md">Top</a></b>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <b>Next:</b> <a href="./activity-04.md">Activity 4: Digital Signal Processing</a>
-</div>
+<table>
+  <tr>
+    <td width="400" align="left">
+      <b>Back:</b> <a href="./activity-02.md">Activity 2: Detecting Alarm Conditions</a>
+    </td>
+    <td width="400" align="center">
+      <b><a href="../README.md">Top</a></b>
+    </td>
+    <td width="400" align="right">
+      <b>Next:</b> <a href="./activity-04.md">Activity 4: Digital Signal Processing</a>
+    </td>
+  </tr>
+</table>
