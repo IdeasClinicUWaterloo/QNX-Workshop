@@ -22,26 +22,19 @@ Separating functionalities into independent processes helps isolate software fai
 
 As a small experiement, let's see what happens when one of our processes unexpectedly terminates.
 
-1. Compile, deploy, and run your programs using the same steps as Activity 1 and Activity 2.
+1. Compile, deploy, and run your programs using the same steps as Activity 1 and Activity 2. 
 2. Place your fingertip on the MAX30102 sensor and verify that the system is working.
-3. Now, simulate a process failure by forcibly terminating the UI:
+3. Now, simulate a process failure by forcibly terminating the UI by pressing `Ctrl C` and running:
 
 ```bash
-slay -s SIGKILL ui_monitor
+slay -s SIGKILL pulse-oximeter
 ```
+Observe that when the pulse-oximeter process is terminated, the sensor measurements on the UI stop updating. To resume normal operation, you must stop the remaining workshop processes and restart the entire system. To avoid doing this manually, we will learn in this activity how to use QPLMS to automatically restart processes.
 
-Observe what happens to the system.
-
-You can view the remaining processes using:
-
-```bash
-pidin ar
-```
-
-Stop the remaining workshop processes:
+4. Stop the remaining workshop processes:
 
 ```bash
-slay alarm-manager pulse-oximeter
+slay ui_monitor pulse-oximeter
 ```
 
 ---
