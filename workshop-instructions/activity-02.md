@@ -163,6 +163,7 @@ Before sending alarms to the UI, let's verify that the Alarm Manager can detect 
 ```bash
 slay ui_monitor pulse-oximeter alarm-manager
 ```
+2. Compile, deploy, and run your programs using the same steps as Activity 1.
 3. Comment out the `printf()` statements added in the previous activity. These messages are printed frequently and may obscure the alarm messages you will be observing in this activity.
 4. Add debug messages inside `update_alarm_states()` to test your implementation. This function is already called for you in `src/alarm-manager/main.c`, so no additional function calls are needed. Inside `update_alarm_states()`, add temporary `printf()` statements to display when alarm conditions are detected. For example:
 ```C
