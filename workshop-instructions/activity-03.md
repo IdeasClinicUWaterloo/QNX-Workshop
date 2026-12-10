@@ -231,44 +231,28 @@ All three components should now be configured to automatically recover from unex
 
 ## Checkpoint: Test Automatic Recovery
 
-Deploy your updated configuration file using your **Development Terminal**.
-
-Switch to your **Raspberry Pi Terminal** and launch QPLMS again:
+1. Stop all currently running workshop processes by pressing `Ctrl C` and running:
+```bash
+slay ui_monitor pulse-oximeter alarm-manager
+```
+2. Compile, deploy, and run your programs using the same steps as the previous activities.
+3. Switch to your **Raspberry Pi Terminal** and launch QPLMS again:
 
 ```bash
 plms -s all /home/qnxuser/workshop.cfg &
 ```
 
-Place your fingertip on the MAX30102 sensor and verify that the system is working.
+4. Place your fingertip on the MAX30102 sensor and verify that the system is working.
 
-### Simulate a UI Failure
-
-First, find the UI process and its process ID (PID):
+5. Simulate the a process failure:
 
 ```bash
-pidin ar | grep ui_monitor
+slay -s ui_monitor
 ```
 
-Record the PID.
+Observe what happens to the UI which should automatically restart itself without requiring any manual intervention.
 
-Now, simulate the same process failure as before:
-
-```bash
-slay -s SIGKILL ui_monitor
-```
-
-Observe what happens to the UI.
-
-After the UI reappears, run:
-
-```bash
-pidin ar | grep ui_monitor
-```
-
-If your configuration file is correct you should see a different process ID which indicates that a new instance of the UI has been launched.
-
-
-### Stop Your System
+6. Stop Your System
 
 Once you have finished testing, run:
 
