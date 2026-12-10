@@ -183,9 +183,9 @@ Before testing your filter, recall how the signal behaved in the previous activi
 
 1. Stop all currently running workshop processes by pressing `Ctrl C` and running:
 ```bash
-slay ui_monitor pulse-oximeter alarm-manager
+slay -s SIGKILL plms ui_monitor alarm-manager pulse-oximeter
 ```
-2. Compile, deploy, and run your programs using the same steps as the previous activities.
+2. Compile, deploy, and run your programs using the same steps as the previous activity.
 3. Place your fingertip on the MAX30102 sensor and hold it still. Allow the filter and measurement calculations to settle. Observe the signal displayed on the UI.
 
 
