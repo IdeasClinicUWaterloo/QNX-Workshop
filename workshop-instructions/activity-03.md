@@ -24,7 +24,7 @@ As a small experiement, let's see what happens when one of our processes unexpec
 
 1. Compile, deploy, and run your programs using the same steps as Activity 1 and Activity 2. 
 2. Place your fingertip on the MAX30102 sensor and verify that the system is working.
-3. Now, simulate a process failure by forcibly terminating the UI by pressing `Ctrl C` and running:
+3. Now, simulate a process failure by forcibly terminating the pulse oximeter by pressing `Ctrl C` and running:
 
 ```bash
 slay -s SIGKILL pulse-oximeter
