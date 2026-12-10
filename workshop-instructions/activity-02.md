@@ -238,7 +238,11 @@ Locate `TODO 12` in the section of the main event loop that sends updated alarm 
 
 ## Checkpoint: Test Synchronous Communication
 
-Compile, deploy, and run your programs using the same steps as Activity 1.
+1. Stop all currently running workshop processes by pressing `Ctrl C` and running:
+```bash
+slay ui_monitor pulse-oximeter alarm-manager
+```
+2. Compile, deploy, and run your programs using the same steps as Activity 1.
 
 If your implementation is successful:
 
@@ -246,18 +250,10 @@ If your implementation is successful:
 - The Alarm Manager should detect alarm conditions.
 - Active alarms should appear on the UI.
 
-Temporarily adjust an alarm threshold as you did in Checkpoint 1 and verify that the corresponding alarm appears on the screen.
+Temporarily adjust an alarm threshold as you did in the previous checkpoint and verify that the corresponding alarm appears on the screen.
 
-Restore the original threshold once you have finished testing.
-
-### Stop Your Programs
-
-Press `Ctrl + C` and then run:
-
-```bash
-slay ui_monitor alarm-manager pulse-oximeter
-```
----
+> **Note:** 
+> Always restore the original alarm thresholds after testing.
 
 ## Challenge (Optional)
 
