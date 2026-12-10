@@ -159,41 +159,28 @@ Locate `TODO 11` inside `update_alarm_states()` and replace false with a conditi
 
 Before sending alarms to the UI, let's verify that the Alarm Manager can detect alarm conditions.
 
-### Add debug messages
-The `update_alarm_states()` function is already called from `main.c`, so you can use it to test your implementation.
-
-Inside `update_alarm_states()`, add temporary `printf()` statements to display when alarm conditions are detected. For example:
+1. Stop all currently running workshop processes by pressing `Ctrl C` and running:
+```bash
+slay ui_monitor pulse-oximeter alarm-manager
+```
+3. Comment out the `printf()` statements added in the previous activity. These messages are printed frequently and may obscure the alarm messages you will be observing in this activity.
+4. Add debug messages inside `update_alarm_states()` to test your implementation. This function is already called for you in `src/alarm-manager/main.c`, so no additional function calls are needed. Inside `update_alarm_states()`, add temporary `printf()` statements to display when alarm conditions are detected. For example:
 ```C
 printf("SpO2 Low Alarm Active\n");
-printf("Pulse Loss Alarm Active\n");
 ```
-
-### Test an Alarm
-
-Temporarily change the SpO₂ lower limit:
+5. Test an alarm by temporarily adjusting one of the alarm thresholds. For example, change the SpO₂ lower limit to:
 ```C
 #define SPO2_LO_LIMIT 101
 ```
-
-Compile, deploy, and run your updated programs using the same steps as Activity 1.
-
-Place your fingertip on the MAX30102 sensor and observe the terminal output. Your temporary debug messages should appear when the corresponding alarm conditions are detected.
-
-You can use a similar approach to test the heart rate alarms by temporarily adjusting their thresholds.
+6. Compile, deploy, and run your updated programs using the same steps as Activity 1.
+7. Place your fingertip on the MAX30102 sensor and observe the terminal output. Your temporary debug messages should appear when the corresponding alarm conditions are detected.
+8. Repeat this process to test the heart rate alarms by temporarily adjusting their respective thresholds.
 
 > **Note:** 
 > Always restore the original alarm thresholds after testing.
 
 > **Note:** 
 > These printf() statements are intended only for testing and debugging. You can remove them after verifying that your alarm detection logic is working correctly.
-
-### Stop Your Programs
-
-Press `Ctrl + C` and then run:
-
-```C
-slay ui_monitor alarm-manager pulse-oximeter
-```
 
 ---
 
