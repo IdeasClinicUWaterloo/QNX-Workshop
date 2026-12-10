@@ -225,8 +225,15 @@ Throughout this workshop, you have explored how inter-process communication, ala
 
 ---
 
-<div>
-  <b>Back:</b> <a href="./activity-03.md">Activity 3: Introduction to QPLMS</a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <b><a href="../README.md">Top</a></b>
-</div>
+<table>
+  <tr>
+    <td width="400" align="left">
+      <b>Back:</b> <a href="./activity-03.md">Activity 3: Introduction to QPLMS</a>
+    </td>
+    <td width="400" align="center">
+      <b><a href="../README.md">Top</a></b>
+    </td>
+    <td width="400" align="right" />
+      
+  </tr>
+</table>
