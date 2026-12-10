@@ -34,7 +34,7 @@ Observe that when the pulse-oximeter process is terminated, the sensor measureme
 4. Stop the remaining workshop processes:
 
 ```bash
-slay ui_monitor pulse-oximeter
+slay ui_monitor alarm-manager
 ```
 
 ---
