@@ -181,9 +181,12 @@ The filter will now be applied to incoming samples through the provided signal p
 
 Before testing your filter, recall how the signal behaved in the previous activities. You may have noticed unstable measurements when moving your finger.
 
-Make sure all previously launched workshop processes, including QPLMS, have been stopped. Compile and deploy your updated code as you've done in any of the previous activities. 
-
-Place your fingertip on the MAX30102 sensor and hold it still. Allow the filter and measurement calculations to settle. Observe the signal displayed on the UI.
+1. Stop all currently running workshop processes by pressing `Ctrl C` and running:
+```bash
+slay ui_monitor pulse-oximeter alarm-manager
+```
+2. Compile, deploy, and run your programs using the same steps as the previous activities.
+3. Place your fingertip on the MAX30102 sensor and hold it still. Allow the filter and measurement calculations to settle. Observe the signal displayed on the UI.
 
 
 The exact results will depend on the sensor readings and the amount of movement.
