@@ -257,6 +257,10 @@ You have successfully compiled, deployed and run your first application on QNX!
 ---
 
 
-| | | |
-| :--- | :---: | ---: |
-| **Back:** [Download QNX SDP 8.0](./download-qnx-sdp.md) | **[Top](../README.md)** | **Next:** [Activity 1: Pulse-Based Communication](./activity-01.md) |
+<table width="100%">
+  <tr>
+    <td align="left" width="33%"><b>Back:</b> <a href="./download-qnx-sdp.md">Download QNX SDP 8.0</a></td>
+    <td align="center" width="34%"><b><a href="../README.md">Top</a></b></td>
+    <td align="right" width="33%"><b>Next:</b> <a href="./activity-01.md">Activity 1: Pulse-Based Communication</a></td>
+  </tr>
+</table>
