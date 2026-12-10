@@ -272,10 +272,16 @@ You have successfully implemented alarm conditions and established communication
 
 ---
 
-<div>
-  <b>Back:</b> <a href="./activity-01.md">Activity 1: Pulse-Based Communication</a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <b><a href="../README.md">Top</a></b>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <b>Next:</b> <a href="./activity-03.md">Activity 3: Introduction to QPLMS</a>
-</div>
+<table>
+  <tr>
+    <td width="400" align="left">
+      <b>Back:</b> <a href="./activity-01.md">Activity 1: Pulse-Based Communication</a>
+    </td>
+    <td width="400" align="center">
+      <b><a href="../README.md">Top</a></b>
+    </td>
+    <td width="400" align="right">
+      <b>Next:</b> <a href="./activity-03.md">Activity 3: Introduction to QPLMS</a>
+    </td>
+  </tr>
+</table>
