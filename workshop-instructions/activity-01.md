@@ -248,10 +248,16 @@ You have successfully established communication between independent processes us
 
 ---
 
-<div>
-  <b>Back:</b> <a href="./set-up-project.md">Set Up Your Project</a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
-  <b><a href="../README.md">Top</a></b>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <b>Next:</b> <a href="./activity-02.md">Activity 2: Detecting Alarm Conditions</a>
-</div>
+<table>
+  <tr>
+    <td width="400" align="left">
+      <b>Back:</b> <a href="./set-up-project.md">Set Up Your Project</a>
+    </td>
+    <td width="400" align="center">
+      <b><a href="../README.md">Top</a></b>
+    </td>
+    <td width="400" align="right">
+      <b>Next:</b> <a href="./activity-02.md">Activity 2: Detecting Alarm Conditions</a>
+    </td>
+  </tr>
+</table>
